@@ -153,12 +153,32 @@ module GR
 
     extend Forwardable
     def_delegators :rendering_plot, :set_viewport, :set_window, :apply_window, :draw_axes, :draw_polar_axes,
-                   :plot_polar, :plot_img, :plot_iso, :colorbar, :rgb, :draw_legend
+                   :colorbar, :draw_legend
+
+    def plot_polar(theta, radius, mask = 0)
+      Rendering::Geometry.new(:polar).draw_polar_path(kvs, theta, radius, mask)
+    end
+
+    def plot_img(image)
+      Rendering::Geometry.new(:imshow).draw_image(kvs, image)
+    end
+
+    def plot_iso(volume)
+      Rendering::Geometry.new(:isosurface).draw_isosurface(kvs, volume)
+    end
+
+    def rgb(color)
+      Rendering::Style.rgb(color)
+    end
 
     private
 
     def rendering_plot(options = kvs)
-      Rendering::PlotObject.new(args, options, scheme: scheme)
+      kind = options[:kind] || :line
+      geometries = args.map do |x, y, z, c, spec|
+        Rendering::Geometry.new(kind, x, y, z, c, spec)
+      end
+      Rendering::PlotObject.new(kind: kind, geometries: geometries, options: options, scheme: scheme)
     end
 
     def minmax(kind)

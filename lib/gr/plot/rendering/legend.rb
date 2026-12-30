@@ -6,8 +6,8 @@ module GR
       class Legend
         include Drawing
 
-        def initialize(args, options)
-          @args = args
+        def initialize(geometries, options)
+          @geometries = geometries
           @kvs = options
         end
 
@@ -23,7 +23,6 @@ module GR
           w, h = dimensions
           viewport = kvs[:viewport]
           location = kvs[:location] || 1
-          kind = kvs[:kind] || :line
           GR.savestate
           GR.selntran 0
           GR.setscale 0
@@ -57,7 +56,8 @@ module GR
           GR.setlinewidth(1)
           GR.drawrect(px - 0.08, px + w + 0.02, py + 0.03, py - h)
           GR.uselinespec(' ')
-          args.first(kvs[:labels].length).zip(kvs[:labels]).each do |(_x, _y, _z, _c, spec), label|
+          geometries.first(kvs[:labels].length).zip(kvs[:labels]).each do |geometry, label|
+            kind = geometry.kind
             label = label.to_s
             _tbx, tby = inqtext(0, 0, label)
             dy = [(tby[2] - tby[0]) - 0.03, 0].max
@@ -67,7 +67,7 @@ module GR
             if %i[scatter stem].include?(kind)
               GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
             end
-            mask = GR.uselinespec(spec || kvs[:spec] || '')
+            mask = GR.uselinespec(geometry.spec || kvs[:spec] || '')
             GR.polyline([px - 0.07, px - 0.01], [py, py]) if kind != :scatter && hasline(mask)
             if %i[scatter stem].include?(kind) || hasmarker(mask)
               GR.polymarker([px - 0.06, px - 0.02], [py, py])
@@ -100,7 +100,7 @@ module GR
 
         private
 
-        attr_reader :args, :kvs
+        attr_reader :geometries, :kvs
       end
     end
   end

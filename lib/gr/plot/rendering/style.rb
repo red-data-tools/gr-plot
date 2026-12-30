@@ -59,13 +59,13 @@ module GR
           if scheme != 0
             8.times do |colorind|
               color = COLORS[scheme - 1][colorind]
-              r, g, b = rgb(color)
+              r, g, b = self.class.rgb(color)
               GR.setcolorrep(colorind, r, g, b)
               GR.setcolorrep(DISTINCT_CMAP[colorind], r, g, b) if scheme != 1
             end
 
-            r, g, b = rgb(COLORS[scheme - 1][0])
-            r2, g2, b2 = rgb(COLORS[scheme - 1][1])
+            r, g, b = self.class.rgb(COLORS[scheme - 1][0])
+            r2, g2, b2 = self.class.rgb(COLORS[scheme - 1][1])
             rdiff = r2 - r
             gdiff = g2 - g
             bdiff = b2 - b
@@ -102,7 +102,7 @@ module GR
           end
         end
 
-        def rgb(color)
+        def self.rgb(color)
           [
             ((color >> 16) & 0xff) / 255.0,
             ((color >> 8) & 0xff) / 255.0,

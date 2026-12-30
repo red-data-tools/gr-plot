@@ -11,6 +11,17 @@ module GR
           @kvs = options
         end
 
+        def draw_for(kind, data)
+          offset = if %i[surface trisurf volume].include?(kind)
+                     0.05
+                   elsif POLAR_HEATMAP_KINDS.include?(kind)
+                     0.025
+                   else
+                     0
+                   end
+          draw(offset, data.levels || 256, range: data.range || kvs[:zrange])
+        end
+
         def draw(off = 0, colors = 256, range: kvs[:zrange])
           with_gr_state do
             viewport = kvs[:viewport]

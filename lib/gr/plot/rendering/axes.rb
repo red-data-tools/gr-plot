@@ -7,8 +7,8 @@ module GR
         include Coordinates
         include Drawing
 
-        def initialize(args, options)
-          @args = args
+        def initialize(geometries, options)
+          @geometries = geometries
           @kvs = options
         end
 
@@ -28,6 +28,15 @@ module GR
             draw_polar_axes
           elsif !%i[imshow isosurface].include?(kind) && !POLAR_HEATMAP_KINDS.include?(kind)
             draw_axes(kind)
+          end
+        end
+
+        def draw_foreground(kind)
+          if THREE_DIMENSIONAL_KINDS.include?(kind)
+            draw_axes(kind, 2)
+          elsif POLAR_KINDS.include?(kind)
+            draw_polar_axes if POLAR_HEATMAP_KINDS.include?(kind)
+            draw_polar_axes(2)
           end
         end
 
@@ -266,7 +275,8 @@ module GR
           xmin = ymin = zmin = Float::INFINITY
           xmax = ymax = zmax = -Float::INFINITY
           scale = kvs[:scale] || 0
-          args.each do |x, y, z|
+          geometries.each do |geometry|
+            x, y, z = geometry.x, geometry.y, geometry.z
             if x
               x0, x1 = extrema(x, positive: scale & GR::OPTION_X_LOG != 0)
               xmin = [x0, xmin].min
@@ -321,7 +331,7 @@ module GR
 
         private
 
-        attr_reader :args, :kvs
+        attr_reader :geometries, :kvs
 
         def set_color_range(kind, inherited = nil)
           if inherited&.all?(&:finite?) && inherited.first <= inherited.last
@@ -329,8 +339,8 @@ module GR
           else
             cmin = Float::INFINITY
             cmax = -Float::INFINITY
-            args.each do |_, _, z, c|
-              values = c || z
+            geometries.each do |geometry|
+              values = geometry.c || geometry.z
               next if values.nil? || (kind == :imshow && values.is_a?(String))
 
               min, max = extrema(values)
