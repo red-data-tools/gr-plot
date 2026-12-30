@@ -314,6 +314,7 @@ module GR
         viewport[3] = ycenter + r
       end
 
+      viewport = kvs[:viewport] if kvs[:ax] && kvs[:window] && kvs[:viewport]
       GR.setviewport(*viewport)
 
       kvs[:viewport] = viewport
@@ -419,6 +420,12 @@ module GR
       end
 
       kvs[:window] = xmin, xmax, ymin, ymax
+      apply_window(kind, [zmin, zmax])
+    end
+
+    def apply_window(kind, zrange = kvs[:zaxis]&.[](1)&.minmax || kvs[:zrange])
+      xmin, xmax, ymin, ymax = kvs[:window]
+      GR.setscale(0)
       if %i[polar polarhist polarheatmap nonuniformpolarheatmap].include?(kind)
         GR.setwindow(-1, 1, -1, 1)
         GR.setclipregion(GR::REGION_ELLIPSE)
@@ -428,14 +435,13 @@ module GR
       end
       if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
         rotation = kvs[:rotation] || 40
-        tilt     = kvs[:tilt]     || 60
-        GR.setwindow3d(xmin, xmax, ymin, ymax, zmin, zmax)
+        tilt = kvs[:tilt] || 60
+        GR.setwindow3d(xmin, xmax, ymin, ymax, *zrange)
         GR.setspace3d(-rotation, tilt, 30, 0)
       end
-
-      kvs[:scale] = scale
-      GR.setscale(scale)
+      GR.setscale(kvs[:scale])
     end
+
 
     def draw_axes(kind, pass = 1)
       viewport = kvs[:viewport]
@@ -865,8 +871,12 @@ module GR
       end
 
       set_viewport(kind, kvs[:subplot])
-      unless kvs[:ax]
+      if kvs[:ax] && kvs[:window]
+        apply_window(kind)
+      else
         set_window(kind)
+      end
+      unless kvs[:ax]
         if %i[polar polarhist].include?(kind)
           draw_polar_axes
         elsif !%i[imshow isosurface polarheatmap nonuniformpolarheatmap].include?(kind)
@@ -1752,7 +1762,10 @@ module GR
 
     def hold(flag = true)
       plt = GR::Plot.last_plot
-      plt.kvs.slice(:window, :scale, :xaxis, :yaxis, :zaxis).merge({ ax: flag, clear: !flag })
+      return { ax: false, clear: true } unless flag && plt&.kvs&.[](:window)
+
+      plt.kvs.slice(:window, :viewport, :subplot, :size, :figsize, :dpi, :scale,
+                    :xaxis, :yaxis, :zaxis, :zrange, :crange, :rotation, :tilt).merge(ax: true, clear: false)
     end
 
     # Set current subplot index.

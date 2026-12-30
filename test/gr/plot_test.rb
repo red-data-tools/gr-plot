@@ -272,6 +272,19 @@ class PlotTest < Test::Unit::TestCase
     assert_equal 1, calls.length
   end
 
+  def test_hold_restores_the_previous_subplot_viewport_and_window
+    base = GR.plot([1, 2], [3, 4], GR.subplot(1, 2, 2, xlog: true))
+    options = GR.hold
+    GR.plot([10, 20], [10, 20])
+
+    overlay = GR.plot([1, 2], [3, 4], options)
+
+    assert_equal base.kvs[:subplot], overlay.kvs[:subplot]
+    assert_equal base.kvs[:viewport], GR.inqviewport
+    assert_equal base.kvs[:window], GR.inqwindow
+    assert_equal GR::OPTION_X_LOG, GR.inqscale
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
