@@ -11,6 +11,26 @@ class PlotHistogramTest < Test::Unit::TestCase
     assert_equal [1, 2, 3], counts
   end
 
+  def test_hist_assigns_exact_edges_to_the_lower_bin
+    assert_equal [[0.1, 0.55, 1.0], [2, 1]], GR.send(:hist, [0.1, 0.55, 1], 2)
+  end
+
+  def test_hist_honors_one_explicit_bin
+    assert_equal [[1.0, 5.0], [3]], GR.send(:hist, [1, 2, 5], 1)
+  end
+
+  def test_hist_accepts_extreme_finite_values
+    edges, counts = GR.send(:hist, [-Float::MAX, 0, Float::MAX], 2)
+
+    assert_equal [-Float::MAX, 0.0, Float::MAX], edges
+    assert_equal [2, 1], counts
+  end
+
+  def test_hist_rejects_nonfinite_data_and_fractional_bin_counts
+    assert_raise(ArgumentError) { GR.send(:hist, [1, Float::NAN], 2) }
+    assert_raise(ArgumentError) { GR.send(:hist, [1, 2], 2.5) }
+  end
+
   def test_hist_rejects_empty_data
     assert_raise(ArgumentError) do
       GR.send(:hist, [], 3)

@@ -6,26 +6,37 @@ module GR
       module_function
 
       def hist(data, nbins = 0)
-        x = data.to_a.map(&:to_f)
+        x = data.to_a.map { |value| Float(value) }
         raise ArgumentError, 'histogram data must not be empty' if x.empty?
 
-        nbins = (3.3 * Math.log10(x.length)).round + 1 if nbins <= 1
+        raise ArgumentError, 'histogram data must be finite' unless x.all?(&:finite?)
+        raise ArgumentError, 'histogram bin count must be an integer' unless nbins.is_a?(Integer)
+
+        nbins = (3.3 * Math.log10(x.length)).round + 1 if nbins < 1
 
         xmin, xmax = x.minmax
         if xmin == xmax
           half_width = xmin.zero? ? 0.5 : xmin.abs * 0.5
-          xmin -= half_width
-          xmax += half_width
+          xmin = [xmin - half_width, -Float::MAX].max
+          xmax = [xmax + half_width, Float::MAX].min
+          xmin = xmin.prev_float if xmin == xmax
         end
 
-        edges = (0..nbins).map { |i| xmin + i.to_f * (xmax - xmin) / nbins }
+        span = xmax - xmin
+        edges = (0..nbins).map do |i|
+          offset = i * span
+          if offset.finite?
+            xmin + offset / nbins
+          else
+            fraction = i.to_f / nbins
+            xmin * (1 - fraction) + xmax * fraction
+          end
+        end
         counts = Array.new(nbins, 0)
-        width = (xmax - xmin).to_f / nbins
+        edges[-1] = xmax
         x.each do |value|
-          bucket = ((value - xmin) / width).ceil - 1
-          bucket = 0 if bucket < 0
-          bucket = nbins - 1 if bucket >= nbins
-          counts[bucket] += 1
+          edge = edges.bsearch_index { |upper| upper >= value }
+          counts[[edge - 1, 0].max] += 1
         end
         [edges, counts]
       end
