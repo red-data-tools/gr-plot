@@ -4,8 +4,6 @@ require 'gr'
 require_relative 'plot/version'
 autoload :GR3, 'gr3'
 
-# FIXME: Plot should not depend on Numo::Narrray unless the GR3 module is required.
-# Note: The Plot class has a linspace function that is independent of Numo..
 require 'numo/narray'
 require_relative 'plot/histogram'
 
@@ -13,25 +11,6 @@ module GR
   # This class offers a simple, matlab-style API built on top of the GR package.
   # The class name Plot may be changed in the future.
   class Plot
-    # Why is the Plot class NOT object-oriented?
-    #
-    # Because the code here is mainly ported from GR.jl.
-    # https://github.com/jheinen/GR.jl/blob/master/src/jlgr.jl
-    #
-    # The Python implementation is also Julia compliant.
-    # https://github.com/sciapp/python-gr
-    #
-    # Julia is not an object-oriented language (at least in 2019).
-    # So, you will see many if branches here.
-    # This is not the Ruby code style. But it WORKS.
-    #
-    # I want to thank Josef Heinen(@jheinen), the creator of GR.jl
-    # and Florian Rhiem(@FlorianRhiem), the creator of python-gr.
-    #
-    # If you are interested in an object-oriented implementation,
-    # See rubyplot.
-    # https://github.com/SciRuby/rubyplot
-
     # Plot kinds conform to GR.jl
     PLOT_KIND = %i[
       line
@@ -61,6 +40,22 @@ module GR
       shade
       volume
     ].freeze
+
+    THREE_DIMENSIONAL_KINDS = %i[wireframe surface plot3 scatter3 trisurf volume].freeze
+    POLAR_HEATMAP_KINDS = %i[polarheatmap nonuniformpolarheatmap].freeze
+    POLAR_KINDS = (%i[polar polarhist] + POLAR_HEATMAP_KINDS).freeze
+    HEATMAP_KINDS = (%i[heatmap nonuniformheatmap] + POLAR_HEATMAP_KINDS).freeze
+    LEGEND_KINDS = %i[line step stairs scatter stem].freeze
+    COLORBAR_KINDS = (%i[contour contourf tricont hexbin surface trisurf volume] + HEATMAP_KINDS).freeze
+
+    AXIS_SCALE_OPTIONS = {
+      x: [GR::OPTION_X_LOG, GR::OPTION_FLIP_X],
+      y: [GR::OPTION_Y_LOG, GR::OPTION_FLIP_Y],
+      z: [GR::OPTION_Z_LOG, GR::OPTION_FLIP_Z]
+    }.freeze
+
+    private_constant :THREE_DIMENSIONAL_KINDS, :POLAR_HEATMAP_KINDS, :POLAR_KINDS,
+                     :HEATMAP_KINDS, :LEGEND_KINDS, :COLORBAR_KINDS, :AXIS_SCALE_OPTIONS
 
     # Keyword options conform to GR.jl.
     KW_ARGS = %i[
@@ -227,10 +222,7 @@ module GR
       kvs[:clear]   = true         unless kvs.has_key? :clear
       kvs[:update]  = true         unless kvs.has_key? :update
 
-      @scheme     = self.class.scheme
-      @background = 0xffffff
-      # @handle     = nil           # This variable will be used in gr_meta
-
+      @scheme = self.class.scheme
     end
 
     def set_viewport(kind, subplot)
@@ -269,7 +261,7 @@ module GR
         vp[1] /= ratio
       end
 
-      if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
+      if THREE_DIMENSIONAL_KINDS.include?(kind)
         extent = [vp[1] - vp[0], vp[3] - vp[2]].min
         vp1 = 0.5 * (vp[0] + vp[1] - extent)
         vp2 = 0.5 * (vp[0] + vp[1] + extent)
@@ -280,8 +272,7 @@ module GR
       end
 
       left_margin = kvs.has_key?(:ylabel) ? 0.05 : 0
-      right_margin = if %i[contour contourf tricont hexbin heatmap nonuniformheatmap polarheatmap
-                           nonuniformpolarheatmap surface trisurf volume].include?(kind)
+      right_margin = if COLORBAR_KINDS.include?(kind)
                        (vp2 - vp1) * 0.1
                      else
                        0
@@ -294,7 +285,7 @@ module GR
                   vp3 + (0.075 + bottom_margin) * (vp4 - vp3),
                   vp3 + (0.975 - top_margin) * (vp4 - vp3)]
 
-      if %i[line step stairs scatter stem].include?(kind) && kvs[:labels]
+      if LEGEND_KINDS.include?(kind) && kvs[:labels]
         location = kvs[:location] || 1
         if [11, 12, 13].include?(location)
           w_legend, _h_legend = legend_size
@@ -302,7 +293,7 @@ module GR
         end
       end
 
-      if %i[polar polarhist polarheatmap nonuniformpolarheatmap].include?(kind)
+      if POLAR_KINDS.include?(kind)
         xmin, xmax, ymin, ymax = viewport
         xcenter = 0.5 * (xmin + xmax)
         ycenter = 0.5 * (ymin + ymax)
@@ -336,16 +327,13 @@ module GR
     end
 
     def set_window(kind)
-      scale = 0
-      unless %i[polar polarhist polarheatmap nonuniformpolarheatmap].include?(kind)
-        scale |= GR::OPTION_X_LOG  if kvs[:xlog]
-        scale |= GR::OPTION_Y_LOG  if kvs[:ylog]
-        scale |= GR::OPTION_Z_LOG  if kvs[:zlog]
-        scale |= GR::OPTION_FLIP_X if kvs[:xflip]
-        scale |= GR::OPTION_FLIP_Y if kvs[:yflip]
-        scale |= GR::OPTION_FLIP_Z if kvs[:zflip]
+      kvs[:scale] = 0
+      unless POLAR_KINDS.include?(kind)
+        AXIS_SCALE_OPTIONS.each do |axis, (log, flip)|
+          kvs[:scale] |= log if kvs[:"#{axis}log"]
+          kvs[:scale] |= flip if kvs[:"#{axis}flip"]
+        end
       end
-      kvs[:scale] = scale
 
       minmax(kind)
       if kvs[:panzoom]
@@ -354,89 +342,38 @@ module GR
         kvs[:yrange] = [ymin, ymax]
       end
 
-      major_count = if %i[wireframe surface plot3 scatter3 polar polarhist
-                          polarheatmap nonuniformpolarheatmap trisurf volume].include?(kind)
-                      2
-                    else
-                      5
-                    end
-
-      kvs[:xticks] = [kvs[:xticks], major_count] if kvs[:xticks].is_a? Numeric
-      kvs[:yticks] = [kvs[:yticks], major_count] if kvs[:yticks].is_a? Numeric
-      kvs[:zticks] = [kvs[:zticks], major_count] if kvs[:zticks].is_a? Numeric
-
+      three_dimensional = THREE_DIMENSIONAL_KINDS.include?(kind)
+      major_count = three_dimensional || POLAR_KINDS.include?(kind) ? 2 : 5
+      adjust = !kvs[:panzoom] && !HEATMAP_KINDS.include?(kind)
       xmin, xmax = kvs[:xrange]
-      if kind == :hist && kvs[:horizontal] && !kvs[:xlim]&.first
-        xmin = (scale & GR::OPTION_X_LOG) == 0 ? 0 : 1
-      end
-      xtick, majorx = if (scale & GR::OPTION_X_LOG) == 0
-                        if !kvs.has_key?(:xlim) && !kvs[:panzoom] &&
-                           !%i[heatmap nonuniformheatmap polarheatmap nonuniformpolarheatmap].include?(kind)
-                          xmin, xmax = GR.adjustlimits(xmin, xmax)
-                        end
-                        if kvs.has_key?(:xticks)
-                          kvs[:xticks]
-                        else
-                          [auto_tick(xmin, xmax) / major_count, major_count]
-                        end
-                      else
-                        [1, 1]
-                      end
-      xorg = (scale & GR::OPTION_FLIP_X) == 0 ? [xmin, xmax] : [xmax, xmin]
-      kvs[:xaxis] = xtick, xorg, majorx
-
       ymin, ymax = kvs[:yrange]
-      ymin = 0 if %i[polarhist polarheatmap nonuniformpolarheatmap].include?(kind) && !kvs[:ylim]&.first
-      if kind == :hist && !kvs[:horizontal] && !kvs[:ylim]&.first
-        ymin = (scale & GR::OPTION_Y_LOG) == 0 ? 0 : 1
-      end
-      ytick, majory = if (scale & GR::OPTION_Y_LOG) == 0
-                        if !kvs.has_key?(:ylim) && !kvs[:panzoom] &&
-                           !%i[heatmap nonuniformheatmap polarheatmap nonuniformpolarheatmap].include?(kind)
-                          ymin, ymax = GR.adjustlimits(ymin, ymax)
-                        end
-                        if kvs.has_key?(:yticks)
-                          kvs[:yticks]
-                        else
-                          [auto_tick(ymin, ymax) / major_count, major_count]
-                        end
-                      else
-                        [1, 1]
-                      end
-      yorg = (scale & GR::OPTION_FLIP_Y) == 0 ? [ymin, ymax] : [ymax, ymin]
-      kvs[:yaxis] = ytick, yorg, majory
-
-      if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
-        zmin, zmax = kvs[:zrange]
-        ztick, majorz = if (scale & GR::OPTION_Z_LOG) == 0
-                          zmin, zmax = GR.adjustlimits(zmin, zmax) unless kvs.has_key?(:zlim)
-                          if kvs.has_key?(:zticks)
-                            kvs[:zticks]
-                          else
-                            [auto_tick(zmin, zmax) / major_count, major_count]
-                          end
-                        else
-                          [1, 1]
-                        end
-        zorg = (scale & GR::OPTION_FLIP_Z) == 0 ? [zmin, zmax] : [zmax, zmin]
-        kvs[:zaxis] = ztick, zorg, majorz
+      if kind == :hist && kvs[:horizontal] && !kvs[:xlim]&.first
+        xmin = kvs[:xlog] ? 1 : 0
+      elsif kind == :hist && !kvs[:horizontal] && !kvs[:ylim]&.first
+        ymin = kvs[:ylog] ? 1 : 0
+      elsif (kind == :polarhist || POLAR_HEATMAP_KINDS.include?(kind)) && !kvs[:ylim]&.first
+        ymin = 0
       end
 
+      xmin, xmax = configure_axis(:x, [xmin, xmax], major_count, adjust: adjust)
+      ymin, ymax = configure_axis(:y, [ymin, ymax], major_count, adjust: adjust)
+      configure_axis(:z, kvs[:zrange], major_count, adjust: true) if three_dimensional
       kvs[:window] = xmin, xmax, ymin, ymax
-      apply_window(kind, [zmin, zmax])
+      apply_window(kind)
     end
 
-    def apply_window(kind, zrange = kvs[:zaxis]&.[](1)&.minmax || kvs[:zrange])
+    def apply_window(kind)
       xmin, xmax, ymin, ymax = kvs[:window]
       GR.setscale(0)
-      if %i[polar polarhist polarheatmap nonuniformpolarheatmap].include?(kind)
+      if POLAR_KINDS.include?(kind)
         GR.setwindow(-1, 1, -1, 1)
         GR.setclipregion(GR::REGION_ELLIPSE)
       else
         GR.setwindow(xmin, xmax, ymin, ymax)
         GR.setclipregion(GR::REGION_RECTANGLE)
       end
-      if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
+      if THREE_DIMENSIONAL_KINDS.include?(kind)
+        zrange = kvs[:zaxis]&.at(1)&.minmax || kvs[:zrange]
         rotation = kvs[:rotation] || 40
         tilt = kvs[:tilt] || 60
         GR.setwindow3d(xmin, xmax, ymin, ymax, *zrange)
@@ -458,7 +395,7 @@ module GR
       diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
       GR.setlinewidth(1)
       ticksize = 0.0075 * diag
-      if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
+      if THREE_DIMENSIONAL_KINDS.include?(kind)
         charheight = [0.024 * diag, 0.012].max
         GR.setcharheight(charheight)
         ztick, zorg, majorz = kvs[:zaxis]
@@ -505,46 +442,10 @@ module GR
           ticksize = -ticksize
           drawgrid = false if kind == :shade
         end
-        if kvs.has_key?(:xticklabels) || kvs.has_key?(:yticklabels)
-          GR.grid(xtick, ytick, 0, 0, majorx, majory) if drawgrid
-          fx = if kvs.has_key?(:xticklabels)
-                 GRCommons::Fiddley::Function.new(
-                   :void, %i[double double string double]
-                 ) do |x, y, _svalue, value|
-                   idx = value.round - 1
-                   label = if idx >= 0 && idx < kvs[:xticklabels].size
-                             kvs[:xticklabels][idx]
-                           else
-                             ''
-                           end
-                   GR.textext(x, y, label)
-                 end
-               else
-                 GRCommons::Fiddley::Function.new(
-                   :void, %i[double double string double]
-                 ) do |x, y, _svalue, value|
-                   GR.textext(x, y, value.to_s)
-                 end
-               end
-          fy = if kvs.has_key?(:yticklabels)
-                 GRCommons::Fiddley::Function.new(
-                   :void, %i[double double string double]
-                 ) do |x, y, _svalue, value|
-                   idx = value.round - 1
-                   label = if idx >= 0 && idx < kvs[:yticklabels].size
-                             kvs[:yticklabels][idx]
-                           else
-                             ''
-                           end
-                   GR.textext(x, y, label)
-                 end
-               else
-                 GRCommons::Fiddley::Function.new(
-                   :void, %i[double double string double]
-                 ) do |x, y, _svalue, value|
-                   GR.textext(x, y, value.to_s)
-                 end
-               end
+        if kvs[:xticklabels] || kvs[:yticklabels]
+          GR.grid(xtick, ytick, xorg[0], yorg[0], majorx, majory) if drawgrid
+          fx = tick_label_callback(kvs[:xticklabels])
+          fy = tick_label_callback(kvs[:yticklabels])
           GR.axeslbl(xtick, ytick, xorg[0], yorg[0], majorx, majory, ticksize, fx, fy)
         elsif axis_objects_supported?
           x_axis = GR.axis('X', tick: xtick, org: xorg[0], major_count: majorx, tick_size: ticksize)
@@ -565,7 +466,7 @@ module GR
         text(0.5 * (viewport[0] + viewport[1]), vp[3], kvs[:title].to_s)
         GR.restorestate
       end
-      return if %i[wireframe surface plot3 scatter3 trisurf volume].include?(kind)
+      return if THREE_DIMENSIONAL_KINDS.include?(kind)
 
       if kvs.has_key?(:xlabel)
         GR.savestate
@@ -819,19 +720,9 @@ module GR
     end
 
     def plot_data(figure = true)
-      # GR.init
-
-      # target = GR.displayname
-      # if flag && target != None
-      #   if target == "js" || target == "meta"
-      #       send_meta(0)
-      #   else
-      #       send_serialized(target)
-      #   end
-      #   return
-      # end
-
       kind = kvs[:kind] || :line
+      raise ArgumentError, "unknown plot type: #{kind}" unless PLOT_KIND.include?(kind)
+
       GR.clearws if kvs[:clear]
 
       if scheme != 0
@@ -869,11 +760,6 @@ module GR
             warn "Unknown font name: #{name}"
           end
         end
-      else
-        # The following fonts are the default in GR.jl
-        # Japanese, Chinese, Korean, etc. cannot be displayed.
-
-        # GR.settextfontprec(232, 3) # CM Serif Roman
       end
 
       set_viewport(kind, kvs[:subplot])
@@ -885,7 +771,7 @@ module GR
       unless kvs[:ax]
         if %i[polar polarhist].include?(kind)
           draw_polar_axes
-        elsif !%i[imshow isosurface polarheatmap nonuniformpolarheatmap].include?(kind)
+        elsif !%i[imshow isosurface].include?(kind) && !POLAR_HEATMAP_KINDS.include?(kind)
           draw_axes(kind)
         end
       end
@@ -907,7 +793,7 @@ module GR
         end
       end
 
-      draw_legend if %i[line step stairs scatter stem].include?(kind) && kvs[:labels] && !kvs[:labels].empty?
+      draw_legend if LEGEND_KINDS.include?(kind) && kvs[:labels] && !kvs[:labels].empty?
 
       GR.updatews if kvs[:update]
       return unless figure
@@ -955,7 +841,7 @@ module GR
       GR.setlinewidth(1)
       GR.drawrect(px - 0.08, px + w + 0.02, py + 0.03, py - h)
       GR.uselinespec(' ')
-      args.zip(kvs[:labels]).first(kvs[:labels].length).each do |(_x, _y, _z, _c, spec), label|
+      args.first(kvs[:labels].length).zip(kvs[:labels]).each do |(_x, _y, _z, _c, spec), label|
         label = label.to_s
         _tbx, tby = inqtext(0, 0, label)
         dy = [(tby[2] - tby[0]) - 0.03, 0].max
@@ -1292,6 +1178,34 @@ module GR
       end
     end
 
+    def configure_axis(axis, range, major_count, adjust:)
+      min, max = range
+      log_option, flip_option = AXIS_SCALE_OPTIONS.fetch(axis)
+      scale = kvs[:scale]
+      if scale & log_option == 0
+        min, max = GR.adjustlimits(min, max) if adjust && !kvs[:"#{axis}lim"]
+        tick = kvs[:"#{axis}ticks"]
+        tick = [tick, major_count] if tick.is_a?(Numeric)
+        tick_size, count = tick || [auto_tick(min, max) / major_count, major_count]
+      else
+        tick_size = count = 1
+      end
+      origin = scale & flip_option == 0 ? [min, max] : [max, min]
+      kvs[:"#{axis}axis"] = [tick_size, origin, count]
+      [min, max]
+    end
+
+    def tick_label_callback(labels)
+      GRCommons::Fiddley::Function.new(:void, %i[double double string double]) do |x, y, formatted, value|
+        label = formatted
+        if labels
+          index = value.round - 1
+          label = index.between?(0, labels.length - 1) ? labels[index].to_s : ''
+        end
+        GR.textext(x, y, label.to_s)
+      end
+    end
+
     def axis_objects_supported?
       # The older Ruby wrapper uses the previous native axis struct ABI.
       GR.respond_to?(:drawaxis) && GR.method(:drawaxis).arity == 1
@@ -1571,12 +1485,6 @@ module GR
 
       limits = kvs[:clim]
       kvs[:crange] = [limits&.first || cmin, limits&.last || cmax]
-    end
-
-    def to_wc(wn)
-      xmin, ymin = GR.ndctowc(wn[0], wn[2])
-      xmax, ymax = GR.ndctowc(wn[1], wn[3])
-      [xmin, xmax, ymin, ymax]
     end
 
     def auto_tick(amin, amax)
