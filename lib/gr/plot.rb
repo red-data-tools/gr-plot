@@ -366,6 +366,9 @@ module GR
       kvs[:zticks] = [kvs[:zticks], major_count] if kvs[:zticks].is_a? Numeric
 
       xmin, xmax = kvs[:xrange]
+      if kind == :hist && kvs[:horizontal] && !kvs[:xlim]&.first
+        xmin = (scale & GR::OPTION_X_LOG) == 0 ? 0 : 1
+      end
       xtick, majorx = if (scale & GR::OPTION_X_LOG) == 0
                         if !kvs.has_key?(:xlim) && !kvs[:panzoom] &&
                            !%i[heatmap nonuniformheatmap polarheatmap nonuniformpolarheatmap].include?(kind)
@@ -384,7 +387,7 @@ module GR
 
       ymin, ymax = kvs[:yrange]
       ymin = 0 if %i[polarheatmap nonuniformpolarheatmap].include?(kind) && !kvs[:ylim]&.first
-      if kind == :hist && !kvs.has_key?(:ylim)
+      if kind == :hist && !kvs[:horizontal] && !kvs[:ylim]&.first
         ymin = (scale & GR::OPTION_Y_LOG) == 0 ? 0 : 1
       end
       ytick, majory = if (scale & GR::OPTION_Y_LOG) == 0
@@ -973,14 +976,19 @@ module GR
           end
 
         when :hist
-          ymin = kvs[:window][2]
-          y.length.times do |i|
+          horizontal = kvs[:horizontal]
+          edges, counts = horizontal ? [y, x] : [x, y]
+          baseline = kvs[:window][horizontal ? 0 : 2]
+          counts.each_with_index do |count, i|
+            bounds = [edges[i], edges[i + 1]]
+            height = [baseline, count]
+            rectangle = horizontal ? height + bounds : bounds + height
             GR.setfillcolorind(989)
             GR.setfillintstyle(GR::INTSTYLE_SOLID)
-            GR.fillrect(x[i], x[i + 1], ymin, y[i])
+            GR.fillrect(*rectangle)
             GR.setfillcolorind(1)
             GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
-            GR.fillrect(x[i], x[i + 1], ymin, y[i])
+            GR.fillrect(*rectangle)
           end
 
         when :polarhist
@@ -1685,9 +1693,9 @@ module GR
 
     # (Plot) Draw a histogram.
     def histogram(series, kv = {})
-      create_plot(:hist, series, kv) do |plt|
-        nbins = plt.kvs[:nbins] || 0
-        x, y = hist(series, nbins)
+      edges, counts = hist(series, kv[:nbins] || 0)
+      create_plot(:hist, kv) do |plt|
+        x, y = kv[:horizontal] ? [counts, edges] : [edges, counts]
         plt.args = [[x, y, nil, nil, '']]
       end
     end

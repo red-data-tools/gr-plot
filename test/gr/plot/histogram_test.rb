@@ -4,6 +4,26 @@ require_relative '../../test_helper'
 require 'gr/plot'
 
 class PlotHistogramTest < Test::Unit::TestCase
+  include GRCallAssertions
+
+  def test_horizontal_histogram_swaps_axes_and_bar_coordinates
+    plot = nil
+    calls = capture_gr_calls(:fillrect) do
+      plot = GR.histogram([2, 3, 4, 6], nbins: 2, horizontal: true)
+    end
+
+    assert_equal [0.0, 3.0, 2.0, 6.0], plot.kvs[:window]
+    assert_equal [[0.0, 3, 2.0, 4.0], [0.0, 1, 4.0, 6.0]], calls.each_slice(2).map(&:first)
+  end
+
+  def test_horizontal_histogram_uses_a_positive_baseline_on_a_log_axis
+    calls = capture_gr_calls(:fillrect) do
+      GR.histogram([2, 3, 4, 6], nbins: 2, horizontal: true, xlog: true)
+    end
+
+    assert_equal [1, 3, 2.0, 4.0], calls.first
+  end
+
   def test_hist_matches_julia_binning
     edges, counts = GR.send(:hist, [1, 2, 2, 3, 3, 3], 3)
 
