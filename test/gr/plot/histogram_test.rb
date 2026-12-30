@@ -24,6 +24,34 @@ class PlotHistogramTest < Test::Unit::TestCase
     assert_equal [1, 3, 2.0, 4.0], calls.first
   end
 
+  def test_logarithmic_histogram_spaces_bin_edges_geometrically
+    assert_equal [[1.0, 10.0, 100.0], [2, 1]],
+                 GR.histogram([1, 10, 100], nbins: 2, xlog: true).args.first.first(2)
+    assert_equal [[2, 1], [1.0, 10.0, 100.0]],
+                 GR.histogram([1, 10, 100], nbins: 2, horizontal: true, ylog: true).args.first.first(2)
+  end
+
+  def test_logarithmic_histogram_uses_the_held_sample_axis_scale
+    GR.plot([1, 100], [1, 3], xlog: true)
+
+    histogram = GR.histogram([1, 10, 100], GR.hold.merge(nbins: 2))
+    assert_equal [1.0, 10.0, 100.0], histogram.args.first.first
+  end
+
+  def test_logarithmic_histogram_rejects_nonpositive_sample_values
+    assert_raise(ArgumentError) { GR.histogram([0, 10], xlog: true) }
+    assert_raise(ArgumentError) { GR.histogram([-10, -1], horizontal: true, ylog: true) }
+  end
+
+  def test_logarithmic_count_axis_skips_bins_with_zero_count
+    calls = capture_gr_calls(:fillrect) do
+      GR.histogram([1, 100], nbins: 4, xlog: true, ylog: true)
+    end
+
+    assert_equal 4, calls.length
+    assert calls.all? { |coordinates| coordinates[2..3].all?(&:positive?) }
+  end
+
   def test_polar_histogram_draws_every_bin_with_the_requested_angle_direction
     plot = nil
     calls = capture_gr_calls(:fillarc) do

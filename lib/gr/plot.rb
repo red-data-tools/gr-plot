@@ -982,7 +982,11 @@ module GR
         horizontal = kvs[:horizontal]
         edges, counts = horizontal ? [y, x] : [x, y]
         baseline = kvs[:window][horizontal ? 0 : 2]
+        count_log_option = horizontal ? GR::OPTION_X_LOG : GR::OPTION_Y_LOG
+        log_counts = kvs[:scale] & count_log_option != 0
         counts.each_with_index do |count, i|
+          next if log_counts && count.zero?
+
           bounds = [edges[i], edges[i + 1]]
           height = [baseline, count]
           rectangle = horizontal ? height + bounds : bounds + height
@@ -1702,9 +1706,16 @@ module GR
 
     # (Plot) Draw a histogram.
     def histogram(series, kv = {})
-      edges, counts = hist(series, kv[:nbins] || 0)
+      horizontal = kv[:horizontal]
+      logarithmic = if kv[:ax] && kv[:window] && kv[:scale]
+                      log_option = horizontal ? GR::OPTION_Y_LOG : GR::OPTION_X_LOG
+                      kv[:scale] & log_option != 0
+                    else
+                      kv[horizontal ? :ylog : :xlog]
+                    end
+      edges, counts = hist(series, kv[:nbins] || 0, logarithmic: logarithmic)
       create_plot(:hist, kv) do |plt|
-        x, y = kv[:horizontal] ? [counts, edges] : [edges, counts]
+        x, y = horizontal ? [counts, edges] : [edges, counts]
         plt.args = [[x, y, nil, nil, '']]
       end
     end
@@ -1935,8 +1946,8 @@ module GR
       raise ArgumentError, 'expected a nonempty two-dimensional matrix'
     end
 
-    def hist(x, nbins = 0)
-      GR::Plot::Histogram.hist(x, nbins)
+    def hist(x, nbins = 0, logarithmic: false)
+      GR::Plot::Histogram.hist(x, nbins, logarithmic: logarithmic)
     end
 
     def barcoordinates(heights, kv = {})
