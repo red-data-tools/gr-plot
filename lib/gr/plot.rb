@@ -764,6 +764,7 @@ module GR
 
       set_viewport(kind, kvs[:subplot])
       if kvs[:ax] && kvs[:window]
+        set_color_range(kind, kvs[:crange])
         apply_window(kind)
       else
         set_window(kind)
@@ -1421,10 +1422,10 @@ module GR
     end
 
     def minmax(kind)
-      xmin = ymin = zmin = cmin = Float::INFINITY
-      xmax = ymax = zmax = cmax = -Float::INFINITY
+      xmin = ymin = zmin = Float::INFINITY
+      xmax = ymax = zmax = -Float::INFINITY
       scale = kvs[:scale] || 0
-      args.each do |x, y, z, c|
+      args.each do |x, y, z|
         if x
           x0, x1 = extrema(x, positive: scale & GR::OPTION_X_LOG != 0)
           xmin = [x0, xmin].min
@@ -1459,15 +1460,6 @@ module GR
           zmin = 0
           zmax = 1
         end
-        if c
-          c0, c1 = extrema(c)
-          cmin = [c0, cmin].min
-          cmax = [c1, cmax].max
-        elsif z
-          c0, c1 = extrema(z)
-          cmin = [c0, cmin].min
-          cmax = [c1, cmax].max
-        end
       end
       if kind == :stem
         baseline = stem_baseline
@@ -1483,6 +1475,24 @@ module GR
       kvs[:yrange] = [ymin, ymax]
       kvs[:zrange] = [zmin, zmax]
 
+      set_color_range(kind)
+    end
+
+    def set_color_range(kind, inherited = nil)
+      if inherited&.all?(&:finite?) && inherited.first <= inherited.last
+        cmin, cmax = inherited
+      else
+        cmin = Float::INFINITY
+        cmax = -Float::INFINITY
+        args.each do |_, _, z, c|
+          values = c || z
+          next if values.nil? || (kind == :imshow && values.is_a?(String))
+
+          min, max = extrema(values)
+          cmin = [cmin, min].min
+          cmax = [cmax, max].max
+        end
+      end
       limits = kvs[:clim]
       kvs[:crange] = [limits&.first || cmin, limits&.last || cmax]
     end

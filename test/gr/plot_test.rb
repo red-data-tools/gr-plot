@@ -272,6 +272,33 @@ class PlotTest < Test::Unit::TestCase
     assert_equal 1, calls.length
   end
 
+  def test_hold_derives_color_limits_when_the_base_plot_has_no_colors
+    base = GR.plot([1, 2], [3, 4])
+    overlay = nil
+    calls = capture_gr_calls(:setmarkercolorind) do
+      overlay = GR.scatter([1, 2], [3, 4], nil, [10, 20], GR.hold)
+    end
+
+    assert_equal base.kvs[:window], overlay.kvs[:window]
+    assert_equal [10, 20], overlay.kvs[:crange]
+    assert_equal [[1000], [1255]], calls
+  end
+
+  def test_hold_keeps_a_usable_color_range_and_honors_overrides
+    GR.scatter([1, 2], [3, 4], nil, [0, 100])
+    options = GR.hold
+
+    calls = capture_gr_calls(:setmarkercolorind) do
+      GR.scatter([1, 2], [3, 4], nil, [25, 50], options)
+    end
+    assert_equal [[1064], [1128]], calls
+
+    calls = capture_gr_calls(:setmarkercolorind) do
+      GR.scatter([1, 2], [3, 4], nil, [25, 50], options.merge(clim: [25, 50]))
+    end
+    assert_equal [[1000], [1255]], calls
+  end
+
   def test_hold_restores_the_previous_subplot_viewport_and_window
     base = GR.plot([1, 2], [3, 4], GR.subplot(1, 2, 2, xlog: true))
     options = GR.hold
