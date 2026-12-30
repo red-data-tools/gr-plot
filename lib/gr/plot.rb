@@ -383,6 +383,7 @@ module GR
       kvs[:xaxis] = xtick, xorg, majorx
 
       ymin, ymax = kvs[:yrange]
+      ymin = 0 if %i[polarheatmap nonuniformpolarheatmap].include?(kind) && !kvs[:ylim]&.first
       if kind == :hist && !kvs.has_key?(:ylim)
         ymin = (scale & GR::OPTION_Y_LOG) == 0 ? 0 : 1
       end
@@ -1003,26 +1004,22 @@ module GR
           draw_polar_axes(2)
 
         when :polarheatmap, :nonuniformpolarheatmap
-          w, h = z.shape
-          cmap = colormap
-          cmin, cmax = kvs[:zrange]
-          data = z.map { |i| normalize_color(i, cmin, cmax) }
-          data.reverse(axis: 0) if kvs[:xflip]
-          data.reverse(axis: 1) if kvs[:yflip]
-          colors = data * 255 + 1000
-          colors = colors.transpose # Julia is column major
-          case kind
-          when :polarheatmap
-            GR.polarcellarray(0, 0, 0, 360, 0, 1, w, h, colors)
-          when :nonuniformpolarheatmap
-            ymax = y.max.to_f
-            ρ = y.map { |i| i / ymax }
-            θ = x.map { |i| i * 180 / Math::PI }
-            GR.nonuniformpolarcellarray(θ, ρ, w, h, colors)
+          h, w = z.shape
+          cmin, cmax = kvs[:crange]
+          z = z.reverse(1) if kvs[:xflip]
+          z = z.reverse(0) if kvs[:yflip]
+          colors = z.flatten.to_a.map { |value| (1000 + normalize_color(value, cmin, cmax) * 255).round }
+          sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
+          offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
+          angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+          radii = y.map { |value| value / y.last.to_f }
+          if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
+            GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
+          else
+            GR.nonuniformpolarcellarray(angles, radii, w, h, colors)
           end
-          draw_polar_axes(1)
+          draw_polar_axes
           draw_polar_axes(2)
-          kvs[:zrange] = [cmin, cmax]
           colorbar(0.025)
 
         when :contour, :contourf
@@ -1561,44 +1558,12 @@ module GR
 
     # (Plot) Draw a polarheatmap.
     def polarheatmap(*args)
-      kv = args.last.is_a?(Hash) ? args.pop : {}
-      if args.length == 1
-        z = args[0]
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-        ysize, xsize = z.shape
-        z = z.reshape(xsize, ysize)
-        x = (1..xsize).to_a
-        y = (1..ysize).to_a
-      elsif args.length == 3
-        x, y, z = args
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-      else
-        raise ArgumentError
-      end
-      create_plot(:polarheatmap, kv) do |plt|
-        plt.args = [[x, y, z, nil, '']]
-      end
+      polar_heatmap(:polarheatmap, *args)
     end
 
     # (Plot) Draw a nonuniformpolarheatmap.
     def nonuniformpolarheatmap(*args)
-      kv = args.last.is_a?(Hash) ? args.pop : {}
-      if args.length == 1
-        z = args[0]
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-        ysize, xsize = z.shape
-        z = z.reshape(xsize, ysize)
-        x = (1..xsize).to_a
-        y = (1..ysize).to_a
-      elsif args.length == 3
-        x, y, z = args
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-      else
-        raise ArgumentError
-      end
-      create_plot(:nonuniformpolarheatmap, kv) do |plt|
-        plt.args = [[x, y, z, nil, '']]
-      end
+      polar_heatmap(:nonuniformpolarheatmap, *args)
     end
 
     alias _contour_ contour
@@ -1793,6 +1758,32 @@ module GR
 
       create_plot(kind, kv) do |plt|
         plt.args = [[x, y, z, nil, '']]
+      end
+    end
+
+    def polar_heatmap(kind, *args)
+      kv = args.last.is_a?(Hash) ? args.pop : {}
+      case args.length
+      when 1
+        z = plot_matrix(args.first)
+        height, width = z.shape
+        angles = (0..width).map { |i| i.to_f / width * 2 * Math::PI }
+        radii = (0..height).map { |i| i.to_f / height }
+      when 3
+        angles, radii, z = args
+        z = plot_matrix(z)
+        height, width = z.shape
+        raise ArgumentError, 'polar heatmap radii must be nonnegative' if radii.first.negative?
+
+        angles = heatmap_edges(angles, width)
+        radii = heatmap_edges(radii, height)
+        radii[0] = [radii[0], 0].max
+      else
+        raise ArgumentError, 'expected a matrix or angles, radii and a matrix'
+      end
+
+      create_plot(kind, kv) do |plt|
+        plt.args = [[angles, radii, z, nil, '']]
       end
     end
 

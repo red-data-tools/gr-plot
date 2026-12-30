@@ -134,6 +134,22 @@ class PlotTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { GR.heatmap([[1, 2], [3]]) }
   end
 
+  def test_polar_heatmap_keeps_color_order_when_flipped
+    calls = capture_gr_calls(:polarcellarray) do
+      GR.polarheatmap([[1, 2, 3], [4, 5, 6]], xflip: true, yflip: true)
+    end
+    assert_equal [0, 0, 0.0, 360.0, 0.0, 1.0, 3, 2, [1255, 1204, 1153, 1102, 1051, 1000]], calls.fetch(0)
+  end
+
+  def test_nonuniform_polar_heatmap_uses_edges_in_radians_and_world_radii
+    calls = capture_gr_calls(:nonuniformpolarcellarray) do
+      GR.nonuniformpolarheatmap([0, Math::PI / 2, Math::PI], [1, 2, 4], [[1, 2], [3, 4]],
+                               theta_zero_location: 'N', theta_direction: -1)
+    end
+    assert_equal [[90.0, 0.0, -90.0], [0.25, 0.5, 1.0], 2, 2, [1000, 1085, 1170, 1255]], calls.fetch(0)
+    assert_nothing_raised { GR.nonuniformpolarheatmap([[1, 2, 3], [4, 5, 6]]) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
