@@ -68,15 +68,32 @@
 <li>This module was originally part of GR.rb. GR::Plot has been separated from GR.rb to make GR.rb easier to maintain.</li>
 </ul>
 <h2 id="Installation">Installation</h2>
-<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_gem'>gem</span> <span class='id identifier rubyid_install'>install</span> <span class='id identifier rubyid_gr'>gr</span><span class='op'>-</span><span class='id identifier rubyid_plot'>plot</span>
+<p>Install the native GR libraries first. See the <a href="https://github.com/red-data-tools/GR.rb#gr-installation">GR installation guide</a>.</p>
+<pre class="code sh"><code class="sh">gem install gr-plot
 </code></pre>
-<p>Ruby arrays work without a Numo gem when using a version of <code>ruby-gr</code> with
-optional Numo support. To use Numo arrays, declare either <code>numo-narray</code> or
-<code>numo-narray-alt</code> in your application and load it with <code>require 'numo/narray'</code>.</p>
+<p>With <code>ruby-gr</code> 0.73.30.0 or later, you can plot Ruby arrays without installing
+Numo. To use Numo arrays, install either <code>numo-narray</code> or <code>numo-narray-alt</code>
+and load it with <code>require 'numo/narray'</code>.</p>
 <h2 id="Usage">Usage</h2>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_require'>require</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>gr/plot</span><span class='tstring_end'>&#39;</span></span>
+
+<span class='id identifier rubyid_x'>x</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='int'>0</span><span class='comma'>,</span> <span class='int'>1</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>3</span><span class='rbracket'>]</span>
+<span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_plot'><span class='object_link'><a href="GR.html#plot-class_method" title="GR.plot (method)">plot</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_x'>x</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='int'>0</span><span class='comma'>,</span> <span class='int'>1</span><span class='comma'>,</span> <span class='int'>4</span><span class='comma'>,</span> <span class='int'>9</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>title:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Squares</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>xlabel:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>x</span><span class='tstring_end'>&#39;</span></span><span class='comma'>,</span> <span class='label'>ylabel:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>x squared</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+<span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_savefig'><span class='object_link'><a href="GR.html#savefig-class_method" title="GR.savefig (method)">savefig</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>squares.png</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+</code></pre>
+<p>Use <code>GKS_WSTYPE=100 ruby plot.rb</code> to run this without opening a plot window.</p>
+<p>Pass the options returned by <code>GR.subplot</code> to each plotting call to lay out
+several panels. <code>GR.savefig</code> exports the entire figure.</p>
+<pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_require'>require</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>gr/plot</span><span class='tstring_end'>&#39;</span></span>
+
+<span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_plot'><span class='object_link'><a href="GR.html#plot-class_method" title="GR.plot (method)">plot</a></span></span><span class='lparen'>(</span><span class='lbracket'>[</span><span class='int'>1</span><span class='comma'>,</span> <span class='int'>3</span><span class='comma'>,</span> <span class='int'>2</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_subplot'><span class='object_link'><a href="GR.html#subplot-class_method" title="GR.subplot (method)">subplot</a></span></span><span class='lparen'>(</span><span class='int'>1</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>1</span><span class='comma'>,</span> <span class='label'>title:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Line plot</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+<span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_heatmap'><span class='object_link'><a href="GR.html#heatmap-class_method" title="GR.heatmap (method)">heatmap</a></span></span><span class='lparen'>(</span><span class='lbracket'>[</span><span class='lbracket'>[</span><span class='int'>1</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>3</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='lbracket'>[</span><span class='int'>4</span><span class='comma'>,</span> <span class='int'>5</span><span class='comma'>,</span> <span class='int'>6</span><span class='rbracket'>]</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_subplot'><span class='object_link'><a href="GR.html#subplot-class_method" title="GR.subplot (method)">subplot</a></span></span><span class='lparen'>(</span><span class='int'>1</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='label'>title:</span> <span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>Heatmap</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+<span class='const'><span class='object_link'><a href="GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_savefig'><span class='object_link'><a href="GR.html#savefig-class_method" title="GR.savefig (method)">savefig</a></span></span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>panels.svg</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+</code></pre>
 <ul>
-<li><a href="https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions">wiki</a></li>
-<li><a href="https://red-data-tools.github.io/gr-plot/">doc</a></li>
+<li><a href="https://red-data-tools.github.io/gr-plot/GR.html">Plotting API reference</a></li>
+<li><a href="https://github.com/red-data-tools/GR.rb/tree/main/examples">More examples in GR.rb</a></li>
+<li><a href="https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions">Plotting examples on the wiki</a></li>
 </ul>
 <h2 id="Architecture">Architecture</h2>
 <p>Following GR.jl's <code>jlgr</code> and GRUtils, the public <code>GR</code> plotting methods normalize
@@ -94,7 +111,7 @@ can also draw explicit figures loaded through <code>gr/plot/rendering</code>.</p
 </ul></div></div>
 
       <div id="footer">
-  Generated on Wed Dec 30 08:43:52 2026 by
+  Generated on Wed Dec 30 11:42:24 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>
