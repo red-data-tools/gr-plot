@@ -100,18 +100,21 @@ module GR
         def draw_axes(kind, pass = 1)
           return if kvs[:ax]
 
+          three_dimensional = THREE_DIMENSIONAL_KINDS.include?(kind)
+          drawgrid = kvs.fetch(:grid, true)
+          return if three_dimensional && pass == 1 && !drawgrid
+
           viewport = @viewport.inner
           vp = @viewport.outer
           xtick, xorg, majorx = kvs[:xaxis]
           ytick, yorg, majory = kvs[:yaxis]
-          drawgrid = kvs.has_key?(:grid) ? kvs[:grid] : true
           xtick = 10 if kvs[:scale] & GR::OPTION_X_LOG != 0
           ytick = 10 if kvs[:scale] & GR::OPTION_Y_LOG != 0
           GR.setlinecolorind(1)
           diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
           GR.setlinewidth(1)
           ticksize = 0.0075 * diag
-          if THREE_DIMENSIONAL_KINDS.include?(kind)
+          if three_dimensional
             charheight = [0.024 * diag, 0.012].max
             GR.setcharheight(charheight)
             ztick, zorg, majorz = kvs[:zaxis]
@@ -124,7 +127,7 @@ module GR
             GR.setcharheight(charheight * 1.5)
             GR.settitles3d(xlabel, ylabel, zlabel)
             GR.setcharheight(charheight)
-            if pass == 1 && drawgrid
+            if pass == 1
               if rotation >= 0 && rotation < 90
                 GR.grid3d(xtick, 0, ztick, xorg[0], yorg[1], zorg[zi], 2, 0, 2)
                 GR.grid3d(0, ytick, 0, xorg[0], yorg[1], zorg[zi], 0, 2, 0)
@@ -176,13 +179,13 @@ module GR
             end
           end
 
-          if kvs.has_key?(:title)
+          if kvs.has_key?(:title) && (!three_dimensional || pass == 2)
             GR.savestate
             GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
             text(0.5 * (viewport[0] + viewport[1]), vp[3], kvs[:title].to_s)
             GR.restorestate
           end
-          return if THREE_DIMENSIONAL_KINDS.include?(kind)
+          return if three_dimensional
 
           if kvs.has_key?(:xlabel)
             GR.savestate

@@ -60,8 +60,12 @@ module GR
           check_point_lengths(x, y)
         end
 
+        def drawable?
+          !(x&.empty? || y&.empty?)
+        end
+
         def draw(options)
-          return if x&.empty? || y&.empty?
+          return unless drawable?
 
           with_gr_state do
             GR.settransparency(options[:alpha]) if options.has_key?(:alpha)

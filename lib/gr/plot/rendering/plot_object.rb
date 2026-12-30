@@ -43,13 +43,16 @@ module GR
           style.apply_colormap
 
           GR.uselinespec(' ')
-          geometries.each do |geometry|
+          three_dimensional = THREE_DIMENSIONAL_KINDS.include?(kind)
+          foreground_index = geometries.rindex(&:drawable?) if three_dimensional
+          geometries.each_with_index do |geometry, index|
             geometry.draw(kvs) do |color_data|
               kvs[color_data.range_key] = color_data.range if color_data&.range_key
-              axes.draw_foreground(kind)
+              axes.draw_foreground(kind) if !three_dimensional || index == foreground_index
               colorbar_component.draw_for(geometry.kind, color_data) if color_data
             end
           end
+          axes.draw_foreground(kind) if three_dimensional && foreground_index.nil?
 
           legend.draw if legend.visible?(kind)
         end

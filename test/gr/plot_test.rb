@@ -218,6 +218,29 @@ class PlotTest < Test::Unit::TestCase
     assert_empty hidden
   end
 
+  def test_3d_axes_are_drawn_once_with_or_without_a_grid
+    series = [[1, 2], [2, 3], [3, 4]]
+    [true, false].each do |grid|
+      [false, true].each do |multiple|
+        data = multiple ? [series, series.reverse] : series
+        calls = capture_gr_calls(:axes3d) { GR.plot3(*data, grid: grid) }
+
+        assert_equal 2, calls.length, "grid: #{grid}, multiple series: #{multiple}"
+      end
+    end
+
+    calls = capture_gr_calls(:axes3d) { GR.plot3([], [], [], grid: false) }
+    assert_equal 2, calls.length
+  end
+
+  def test_3d_title_is_drawn_once
+    calls = capture_gr_calls(:text) do
+      GR.plot3([1, 2], [2, 3], [3, 4], title: '3D title')
+    end
+
+    assert_equal ['3D title'], calls.map(&:last)
+  end
+
   def test_ax_suppresses_polar_labels_and_heatmap_grid
     labels = capture_gr_calls(:text) { GR.polar([0, Math::PI], [1, 2], ax: true) }
     rings = capture_gr_calls(:drawarc) { GR.polarheatmap([[1, 2], [3, 4]], ax: true) }
