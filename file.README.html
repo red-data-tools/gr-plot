@@ -70,6 +70,9 @@
 <h2 id="Installation">Installation</h2>
 <pre class="code ruby"><code class="ruby"><span class='id identifier rubyid_gem'>gem</span> <span class='id identifier rubyid_install'>install</span> <span class='id identifier rubyid_gr'>gr</span><span class='op'>-</span><span class='id identifier rubyid_plot'>plot</span>
 </code></pre>
+<p>Ruby arrays work without a Numo gem when using a version of <code>ruby-gr</code> with
+optional Numo support. To use Numo arrays, declare either <code>numo-narray</code> or
+<code>numo-narray-alt</code> in your application and load it with <code>require 'numo/narray'</code>.</p>
 <h2 id="Usage">Usage</h2>
 <ul>
 <li><a href="https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions">wiki</a></li>
@@ -91,7 +94,7 @@ can also draw explicit figures loaded through <code>gr/plot/rendering</code>.</p
 </ul></div></div>
 
       <div id="footer">
-  Generated on Wed Dec 30 08:31:17 2026 by
+  Generated on Wed Dec 30 08:43:52 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>
