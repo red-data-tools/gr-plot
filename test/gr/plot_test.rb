@@ -190,6 +190,15 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [-1, 1000, 1128, 1255], calls.fetch(0).last
   end
 
+  def test_horizontal_barplot_preserves_caller_options
+    options = { horizontal: true, baseline: 2 }.freeze
+    plot = GR.barplot(%w[a b], [3, 5], options)
+
+    assert_equal %w[a b], plot.kvs[:yticklabels]
+    assert_equal [2, 3, 2, 5], plot.args.first[0]
+    assert_raise(ArgumentError) { GR.barplot(['a'], [3, 5]) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

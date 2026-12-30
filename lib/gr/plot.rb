@@ -117,6 +117,7 @@ module GR
       xlim
       xlog
       xrange
+      xticklabels
       xticks
       yaxis
       yflip
@@ -124,6 +125,7 @@ module GR
       ylim
       ylog
       yrange
+      yticklabels
       yticks
       zaxis
       zflip
@@ -204,7 +206,7 @@ module GR
 
     def initialize(*raw_args)
       # Keywords are cloned to avoid disruptive changes
-      @kvs = raw_args.last.is_a?(Hash) ? raw_args.pop.clone : {}
+      @kvs = raw_args.last.is_a?(Hash) ? raw_args.pop.dup : {}
       @args = plot_args(raw_args) # method name is the same as Julia/Python
 
       # Check keyword options.
@@ -1677,8 +1679,10 @@ module GR
         raise ArgumentError
       end
 
+      raise ArgumentError, 'bar labels and heights must have the same length' unless labels.length == heights.length
+
       wc, hc = barcoordinates(heights, kv)
-      horizontal = kv.delete(:horizontal)
+      horizontal = kv[:horizontal]
 
       create_plot(:bar, kv) do |plt|
         if horizontal
