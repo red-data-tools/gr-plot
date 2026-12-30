@@ -6,6 +6,8 @@ require 'tmpdir'
 require 'zlib'
 
 class PlotTest < Test::Unit::TestCase
+  include GRCallAssertions
+
   def setup
     @plot = GR::Plot.new
   end
@@ -110,6 +112,26 @@ class PlotTest < Test::Unit::TestCase
     assert_nothing_raised { GR.imshow([[5, 5], [5, 5]]) }
     assert_nothing_raised { GR.imshow([[0, 1], [2, 3]], clim: [1, 2]) }
     assert_raise(ArgumentError) { GR.imshow([1, 2, 3]) }
+  end
+
+  def test_rectangular_heatmap_uses_explicit_cell_coordinates
+    plot = nil
+    calls = capture_gr_calls(:drawimage) do
+      plot = GR.heatmap([2, 4, 6], [10, 20], [[1, 2, 3], [4, 5, 6]])
+    end
+
+    assert_equal [1.0, 7.0, 5.0, 25.0, 3, 2], calls.fetch(0).first(6)
+    assert_equal [1.0, 7.0, 5.0, 25.0], plot.kvs[:window]
+  end
+
+  def test_nonuniform_heatmap_accepts_centers_and_edges
+    matrix = [[1, 2, 3], [4, 5, 6]]
+
+    assert_nothing_raised { GR.nonuniformheatmap(matrix) }
+    plot = GR.nonuniformheatmap([1, 2, 4, 8], [10, 20, 40], matrix)
+    assert_equal [1, 8, 10, 40], plot.kvs[:window]
+    assert_raise(ArgumentError) { GR.heatmap([1, 2], [10, 20], matrix) }
+    assert_raise(ArgumentError) { GR.heatmap([[1, 2], [3]]) }
   end
 
   def test_heatmap_draws_a_colorbar

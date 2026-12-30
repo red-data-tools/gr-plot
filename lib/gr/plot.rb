@@ -366,13 +366,9 @@ module GR
       kvs[:zticks] = [kvs[:zticks], major_count] if kvs[:zticks].is_a? Numeric
 
       xmin, xmax = kvs[:xrange]
-      if kind == :heatmap && !kvs.has_key?(:xlim)
-        xmin -= 0.5
-        xmax += 0.5
-      end
       xtick, majorx = if (scale & GR::OPTION_X_LOG) == 0
                         if !kvs.has_key?(:xlim) && !kvs[:panzoom] &&
-                           !%i[heatmap polarheatmap nonuniformpolarheatmap].include?(kind)
+                           !%i[heatmap nonuniformheatmap polarheatmap nonuniformpolarheatmap].include?(kind)
                           xmin, xmax = GR.adjustlimits(xmin, xmax)
                         end
                         if kvs.has_key?(:xticks)
@@ -387,16 +383,12 @@ module GR
       kvs[:xaxis] = xtick, xorg, majorx
 
       ymin, ymax = kvs[:yrange]
-      if kind == :heatmap && !kvs.has_key?(:ylim)
-        ymin -= 0.5
-        ymax += 0.5
-      end
       if kind == :hist && !kvs.has_key?(:ylim)
         ymin = (scale & GR::OPTION_Y_LOG) == 0 ? 0 : 1
       end
       ytick, majory = if (scale & GR::OPTION_Y_LOG) == 0
                         if !kvs.has_key?(:ylim) && !kvs[:panzoom] &&
-                           !%i[heatmap polarheatmap nonuniformpolarheatmap].include?(kind)
+                           !%i[heatmap nonuniformheatmap polarheatmap nonuniformpolarheatmap].include?(kind)
                           ymin, ymax = GR.adjustlimits(ymin, ymax)
                         end
                         if kvs.has_key?(:yticks)
@@ -1077,27 +1069,16 @@ module GR
           end
 
         when :heatmap, :nonuniformheatmap
-          case z
-          when Array
-            raise unless z.all? { |zi| zi.size == z[0].size }
-
-            w = z.size
-            h = z[0].size
-
-          when ->(obj) { narray?(obj) }
-            w, h = z.shape
-          else
-            raise
-          end
+          h, w = z.shape
           cmap = colormap
           cmin, cmax = kvs[:crange]
           levels = kvs[:levels] || 256
-          data = z.flatten.to_a.map { |i| normalize_color(i, cmin, cmax) } # NArray -> Array
-          if kind == :heatmap && !ENV['GR_SCALE_FACTOR']
+          data = z.flatten.to_a.map { |i| normalize_color(i, cmin, cmax) }
+          if kind == :heatmap && !ENV['GR_SCALE_FACTOR'] && uniform_edges?(x) && uniform_edges?(y)
             rgba = data.map { |v| to_rgba(v, cmap) }
-            GR.drawimage(0.5, w + 0.5, h + 0.5, 0.5, w, h, rgba)
+            GR.drawimage(x.first, x.last, y.first, y.last, w, h, rgba)
           else
-            colors = data.map { |i| (i.nan? ? 1256 : 1000 + i * 255).round }
+            colors = data.map { |i| (1000 + i * 255).round }
             GR.nonuniformcellarray(x, y, w, h, colors)
           end
           colorbar(0, levels)
@@ -1352,6 +1333,11 @@ module GR
 
     # Normalize a color c with the range [cmin, cmax]
     #   0 <= normalize_color(c, cmin, cmax) <= 1
+    def uniform_edges?(edges)
+      step = (edges.last - edges.first).to_f / (edges.length - 1)
+      edges.each_cons(2).all? { |left, right| ((right - left) - step).abs <= step * 1e-6 }
+    end
+
     def normalize_color(c, cmin, cmax)
       # NOTE: narray.map{|i| normalize_color(i)} There's room for speedup.
       c = c.to_f # if c is Integer
@@ -1564,46 +1550,13 @@ module GR
     end
 
     # (Plot) Draw a heatmap.
-    # (Plot) Draw a heatmap.
     def heatmap(*args)
-      kv = args.last.is_a?(Hash) ? args.pop : {}
-      if args.length == 1
-        z = args[0]
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-        ysize, xsize = z.shape
-        z = z.reshape(xsize, ysize)
-        x = (1..xsize).to_a
-        y = (1..ysize).to_a
-      elsif args.length == 3
-        x, y, z = args
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-      else
-        raise ArgumentError
-      end
-      create_plot(:heatmap, kv) do |plt|
-        plt.args = [[x, y, z, nil, '']]
-      end
+      cartesian_heatmap(:heatmap, *args)
     end
 
     # (Plot) Draw a nonuniformheatmap.
     def nonuniformheatmap(*args)
-      kv = args.last.is_a?(Hash) ? args.pop : {}
-      if args.length == 1
-        z = args[0]
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-        ysize, xsize = z.shape
-        z = z.reshape(xsize, ysize)
-        x = (1..xsize).to_a
-        y = (1..ysize).to_a
-      elsif args.length == 3
-        x, y, z = args
-        z = Numo::DFloat.cast(z) if z.is_a?(Array)
-      else
-        raise ArgumentError
-      end
-      create_plot(:nonuniformheatmap, kv) do |plt|
-        plt.args = [[x, y, z, nil, '']]
-      end
+      cartesian_heatmap(:nonuniformheatmap, *args)
     end
 
     # (Plot) Draw a polarheatmap.
@@ -1818,6 +1771,43 @@ module GR
       yield(plt) if block_given?
       plt.plot_data
       plt
+    end
+
+    def cartesian_heatmap(kind, *args)
+      kv = args.last.is_a?(Hash) ? args.pop : {}
+      case args.length
+      when 1
+        z = plot_matrix(args.first)
+        height, width = z.shape
+        x = (1..width).to_a
+        y = (1..height).to_a
+      when 3
+        x, y, z = args
+        z = plot_matrix(z)
+        height, width = z.shape
+      else
+        raise ArgumentError, 'expected a matrix or x, y and a matrix'
+      end
+      x = heatmap_edges(x, width)
+      y = heatmap_edges(y, height)
+
+      create_plot(kind, kv) do |plt|
+        plt.args = [[x, y, z, nil, '']]
+      end
+    end
+
+    def heatmap_edges(coordinates, count)
+      values = coordinates.to_a
+      unless [count, count + 1].include?(values.length) &&
+             values.all? { |value| value.is_a?(Numeric) && value.finite? } &&
+             values.each_cons(2).all? { |left, right| left < right }
+        raise ArgumentError, 'heatmap coordinates must be increasing cell centers or edges'
+      end
+      return values if values.length == count + 1
+      return [values.first - 0.5, values.first + 0.5] if count == 1
+
+      midpoints = values.each_cons(2).map { |left, right| left + (right - left) / 2.0 }
+      [2 * values.first - midpoints.first, *midpoints, 2 * values.last - midpoints.last]
     end
 
     def format_xyzc(triangular, *args)
