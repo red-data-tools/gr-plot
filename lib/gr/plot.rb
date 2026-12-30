@@ -647,7 +647,7 @@ module GR
       GR.restorestate
     end
 
-    def plot_polar(θ, ρ)
+    def plot_polar(θ, ρ, mask = 0)
       window = kvs[:window]
       rmin = window[2]
       rmax = window[3]
@@ -661,7 +661,14 @@ module GR
         x << ρ[i] * Math.cos(θ[i] * sign + offs)
         y << ρ[i] * Math.sin(θ[i] * sign + offs)
       end
-      GR.polyline(x, y)
+      if hasline(mask)
+        GR.setlinewidth(kvs[:linewidth] || 1)
+        GR.polyline(x, y)
+      end
+      if hasmarker(mask)
+        set_marker_style
+        GR.polymarker(x, y)
+      end
     end
 
     def plot_img(img)
@@ -885,28 +892,29 @@ module GR
 
         when :line
           mask = GR.uselinespec(spec)
-          if c
+          if hasline(mask)
             linewidth = kvs[:linewidth] || 1
-            z = Array.new(x.length, linewidth)
-            GR.polyline(x, y, z, c)
-          else
-            if hasline(mask)
-              linewidth = kvs[:linewidth] || 1
-              GR.setlinewidth(linewidth)
+            GR.setlinewidth(linewidth)
+            if c
+              check_point_lengths(x, y, c)
+              colors = color_indices(c).map do |index|
+                GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
+              end
+              width = (100 * linewidth).round
+              GR.gdp(x, y, GR::GDP_DRAW_LINES, colors.flat_map { |color| [width, color] })
+            else
               GR.polyline(x, y)
             end
-            if hasmarker(mask)
-              markersize = kvs[:markersize] || 1
-              GR.setmarkersize(markersize)
-              borderwidth = kvs[:borderwidth] || 1
-              GR.setborderwidth(borderwidth)
-              GR.polymarker(x, y)
-            end
+          end
+          if hasmarker(mask)
+            set_marker_style
+            GR.polymarker(x, y)
           end
 
         when :step, :stairs
           mask = GR.uselinespec(spec)
           if hasline(mask)
+            GR.setlinewidth(kvs[:linewidth] || 1)
             where = kvs[:where] || 'mid'
             n = x.length
             xs = [x[0]]
@@ -934,13 +942,15 @@ module GR
             end
             GR.polyline(xs, ys)
           end
-          GR.polymarker(x, y) if hasmarker(mask)
+          if hasmarker(mask)
+            set_marker_style
+            GR.polymarker(x, y)
+          end
 
         when :scatter
           GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
           GR.uselinespec(spec)
-          GR.setmarkersize(kvs[:markersize] || 1)
-          GR.setborderwidth(kvs[:borderwidth] || 1)
+          set_marker_style
           if c
             check_point_lengths(x, y, z, c)
             color_indices(c).each_with_index do |index, i|
@@ -1124,15 +1134,20 @@ module GR
 
         when :plot3
           mask = GR.uselinespec(spec)
-          GR.polyline3d(x, y, z) if hasline(mask)
-          GR.polymarker3d(x, y, z) if hasmarker(mask)
+          if hasline(mask)
+            GR.setlinewidth(kvs[:linewidth] || 1)
+            GR.polyline3d(x, y, z)
+          end
+          if hasmarker(mask)
+            set_marker_style
+            GR.polymarker3d(x, y, z)
+          end
           draw_axes(kind, 2)
 
         when :scatter3
           GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
           GR.uselinespec(spec)
-          GR.setmarkersize(kvs[:markersize] || 1)
-          GR.setborderwidth(kvs[:borderwidth] || 1)
+          set_marker_style
           if c
             check_point_lengths(x, y, z, c)
             color_indices(c).each_with_index do |index, i|
@@ -1153,8 +1168,8 @@ module GR
           plot_iso(z)
 
         when :polar
-          GR.uselinespec(spec)
-          plot_polar(x, y)
+          mask = GR.uselinespec(spec)
+          plot_polar(x, y, mask)
           draw_polar_axes(2)
 
         when :trisurf
@@ -1261,6 +1276,11 @@ module GR
     end
 
     private
+
+    def set_marker_style
+      GR.setmarkersize(kvs[:markersize] || 1)
+      GR.setborderwidth(kvs[:borderwidth] || 1)
+    end
 
     def hasline(mask)
       mask == 0x00 || (mask & 0x01 != 0)

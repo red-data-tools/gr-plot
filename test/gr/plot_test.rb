@@ -263,6 +263,15 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_marker_only_spec_is_honored_for_colored_lines_and_polar_lines
+    calls = capture_gr_calls(:gdp) do
+      GR.plot([1, 2], [3, 4], nil, [5, 6], spec: 'o')
+    end
+    assert_empty calls
+    calls = capture_gr_calls(:polymarker) { GR.polar([0, Math::PI], [1, 2], spec: 'o') }
+    assert_equal 1, calls.length
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
