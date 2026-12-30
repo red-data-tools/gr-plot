@@ -2,6 +2,8 @@
 
 require_relative '../test_helper'
 require 'gr/plot'
+require 'tmpdir'
+require 'zlib'
 
 class PlotTest < Test::Unit::TestCase
   def setup
@@ -82,6 +84,32 @@ class PlotTest < Test::Unit::TestCase
       assert_equal [1, 1, 1, 2, 2, 2], y
       assert_equal [1, 2, 3, 4, 5, 6], z.to_a
     end
+  end
+
+  def test_imshow_loads_png_files
+    Dir.mktmpdir do |dir|
+      filename = File.join(dir, 'pixel.png')
+      png = "\x89PNG\r\n\x1a\n".b
+      chunks = {
+        'IHDR' => [1, 1, 8, 2, 0, 0, 0].pack('NNC5'),
+        'IDAT' => Zlib.deflate([0, 255, 0, 0].pack('C*')),
+        'IEND' => ''.b
+      }
+      chunks.each do |type, data|
+        png << [data.bytesize].pack('N') << type << data << [Zlib.crc32(type + data)].pack('N')
+      end
+      File.binwrite(filename, png)
+
+      plot = GR.imshow(filename)
+      assert_equal filename, plot.args.first[2]
+      assert_raise(ArgumentError) { GR.imshow(File.join(dir, 'missing.png')) }
+    end
+  end
+
+  def test_imshow_accepts_constant_and_clipped_matrix_values
+    assert_nothing_raised { GR.imshow([[5, 5], [5, 5]]) }
+    assert_nothing_raised { GR.imshow([[0, 1], [2, 3]], clim: [1, 2]) }
+    assert_raise(ArgumentError) { GR.imshow([1, 2, 3]) }
   end
 
   def test_heatmap_draws_a_colorbar

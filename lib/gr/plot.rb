@@ -677,24 +677,14 @@ module GR
       viewport[3] -= 0.05 if kvs.has_key?(:title)
       vp = kvs[:vp]
 
-      if img.is_a? String
+      if img.is_a?(String)
         width, height, data = GR.readimage(img)
+        raise ArgumentError, "could not read image: #{img}" unless width.positive? && height.positive?
       else
-        if narray?(img)
-          height, width = img.shape
-          data = img
-        else
-          height = img.length
-          width = img[0].length
-          data = img.flatten
-        end
+        height, width = img.shape
         cmin, cmax = kvs[:crange]
-        if narray?(data)
-          data = (data - cmin) / (cmax - cmin)
-          data = (data * 255 + 1000).round.cast_to(Numo::Int32)
-        else
-          data = data.map { |i| (1000 + normalize_color(i, cmin, cmax) * 255).round }
-        end
+        cmap = colormap
+        data = img.flatten.to_a.map { |value| to_rgba(normalize_color(value, cmin, cmax), cmap) }
       end
 
       if width * (viewport[3] - viewport[2]) < height * (viewport[1] - viewport[0])
@@ -723,11 +713,7 @@ module GR
         ymax = ymin
         ymin = tmp
       end
-      if img.is_a? String
-        GR.drawimage(xmin, xmax, ymin, ymax, width, height, data)
-      else
-        GR.cellarray(xmin, xmax, ymin, ymax, width, height, data)
-      end
+      GR.drawimage(xmin, xmax, ymin, ymax, width, height, data)
 
       if kvs.has_key?(:title)
         GR.savestate
@@ -1451,6 +1437,7 @@ module GR
           ymin = 0
           ymax = 1
         end
+        z = nil if kind == :imshow && z.is_a?(String)
         if z
           if scale & GR::OPTION_Z_LOG != 0
             z = z.map { |v| v > 0 ? v : Float::NAN }
@@ -1767,8 +1754,13 @@ module GR
 
     # (Plot) Draw an image.
     def imshow(img, kv = {})
-      img = Numo::DFloat.cast(img) unless img.is_a?(String)
-      create_plot(:imshow, img, kv) do |plt|
+      img = img.to_path if img.respond_to?(:to_path)
+      if img.is_a?(String)
+        raise ArgumentError, "could not read image: #{img}" unless File.file?(img) && File.readable?(img)
+      else
+        img = plot_matrix(img)
+      end
+      create_plot(:imshow, kv) do |plt|
         plt.args = [[nil, nil, img, nil, '']]
       end
     end
