@@ -384,6 +384,8 @@ module GR
 
 
     def draw_axes(kind, pass = 1)
+      return if kvs[:ax]
+
       viewport = kvs[:viewport]
       vp = kvs[:vp]
       xtick, xorg, majorx = kvs[:xaxis]
@@ -484,6 +486,8 @@ module GR
     end
 
     def draw_polar_axes(pass = 1)
+      return if kvs[:ax]
+
       viewport = kvs[:viewport]
       vp = kvs[:vp]
       diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)

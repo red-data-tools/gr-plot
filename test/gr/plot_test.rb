@@ -208,6 +208,24 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_ax_suppresses_the_post_render_axes_on_3d_plots
+    data = [[1, 2], [2, 3], [3, 4]]
+
+    visible = capture_gr_calls(:axes3d) { GR.plot3(*data) }
+    hidden = capture_gr_calls(:axes3d) { GR.plot3(*data, ax: true) }
+
+    assert_not_empty visible
+    assert_empty hidden
+  end
+
+  def test_ax_suppresses_polar_labels_and_heatmap_grid
+    labels = capture_gr_calls(:text) { GR.polar([0, Math::PI], [1, 2], ax: true) }
+    rings = capture_gr_calls(:drawarc) { GR.polarheatmap([[1, 2], [3, 4]], ax: true) }
+
+    assert_empty labels
+    assert_empty rings
+  end
+
   def test_panzoom_preserves_3d_and_color_ranges
     x = [1, 2, 3]
     y = [2, 3, 4]
