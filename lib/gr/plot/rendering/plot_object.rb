@@ -5,351 +5,31 @@ module GR
     module Rendering
       class PlotObject
         include Coordinates
+        include Drawing
+        extend Forwardable
 
-        attr_reader :kvs, :args, :scheme
+        attr_reader :kvs, :args, :axes, :viewport, :legend
+
+        def_delegator :viewport, :apply, :set_viewport
+        def_delegator :legend, :draw, :draw_legend
+        def_delegator :colorbar_component, :draw, :colorbar
+        def_delegator :style, :rgb
+        def_delegators :axes, :set_window, :apply_window, :draw_axes, :draw_polar_axes
 
         def initialize(args, options, scheme:)
           @args = args
           @kvs = options
-          @scheme = scheme
+          @style = Style.new(options, scheme)
+          @axes = Axes.new(args, options)
+          @legend = Legend.new(args, options)
+          @viewport = Viewport.new(options, Workstation.new(options), legend)
+          @colorbar_component = Colorbar.new(options)
         end
 
         def kind
           kvs[:kind] || :line
         end
 
-        def set_viewport(kind, subplot)
-          mwidth, mheight, width, height = GR.inqdspsize
-          if kvs.has_key?(:figsize)
-            w, h = kvs[:figsize]
-            if w < 2 && h < 2
-              w = width * w / mwidth
-              h = height * h / mheight
-            end
-          else
-            dpi = kvs[:dpi]
-            dpi ||= (width / mwidth * 0.0254).round
-            if dpi > 200
-              w, h = kvs[:size].map { |i| i * dpi / 100.0 }
-            else
-              w, h = kvs[:size]
-            end
-          end
-
-          vp = subplot.clone.map(&:to_f)
-
-          if w > h
-            ratio = w / h.to_f
-            msize = mwidth * w / width
-            GR.setwsviewport(0, msize, 0, msize / ratio)
-            GR.setwswindow(0, 1, 0, 1 / ratio)
-            vp[2] /= ratio
-            vp[3] /= ratio
-          else
-            ratio = h / w.to_f
-            msize = mheight * h / height
-            GR.setwsviewport(0, msize / ratio, 0, msize)
-            GR.setwswindow(0, 1 / ratio, 0, 1)
-            vp[0] /= ratio
-            vp[1] /= ratio
-          end
-
-          if THREE_DIMENSIONAL_KINDS.include?(kind)
-            extent = [vp[1] - vp[0], vp[3] - vp[2]].min
-            vp1 = 0.5 * (vp[0] + vp[1] - extent)
-            vp2 = 0.5 * (vp[0] + vp[1] + extent)
-            vp3 = 0.5 * (vp[2] + vp[3] - extent)
-            vp4 = 0.5 * (vp[2] + vp[3] + extent)
-          else
-            vp1, vp2, vp3, vp4 = vp
-          end
-
-          left_margin = kvs.has_key?(:ylabel) ? 0.05 : 0
-          right_margin = if COLORBAR_KINDS.include?(kind)
-                           (vp2 - vp1) * 0.1
-                         else
-                           0
-                         end
-          bottom_margin = kvs.has_key?(:xlabel) ? 0.05 : 0
-          top_margin = kvs.has_key?(:title) ? 0.075 : 0
-
-          viewport = [vp1 + (0.075 + left_margin) * (vp2 - vp1),
-                      vp1 + (0.95 - right_margin) * (vp2 - vp1),
-                      vp3 + (0.075 + bottom_margin) * (vp4 - vp3),
-                      vp3 + (0.975 - top_margin) * (vp4 - vp3)]
-
-          if LEGEND_KINDS.include?(kind) && kvs[:labels]
-            location = kvs[:location] || 1
-            if [11, 12, 13].include?(location)
-              w_legend, _h_legend = legend_size
-              viewport[1] -= w_legend + 0.1
-            end
-          end
-
-          if POLAR_KINDS.include?(kind)
-            xmin, xmax, ymin, ymax = viewport
-            xcenter = 0.5 * (xmin + xmax)
-            ycenter = 0.5 * (ymin + ymax)
-            r = 0.45 * [xmax - xmin, ymax - ymin].min
-            if kvs.has_key?(:title)
-              r *= 0.975
-              ycenter -= 0.025 * r
-            end
-            viewport[0] = xcenter - r
-            viewport[1] = xcenter + r
-            viewport[2] = ycenter - r
-            viewport[3] = ycenter + r
-          end
-
-          viewport = kvs[:viewport] if kvs[:ax] && kvs[:window] && kvs[:viewport]
-          GR.setviewport(*viewport)
-
-          kvs[:viewport] = viewport
-          kvs[:vp]       = vp
-          kvs[:ratio]    = ratio
-
-          return unless kvs[:backgroundcolor]
-
-          GR.savestate
-          GR.selntran(0)
-          GR.setfillintstyle(GR::INTSTYLE_SOLID)
-          GR.setfillcolorind(kvs[:backgroundcolor])
-          GR.fillrect(*vp)
-          GR.selntran(1)
-          GR.restorestate
-        end
-
-        def set_window(kind)
-          kvs[:scale] = 0
-          unless POLAR_KINDS.include?(kind)
-            AXIS_SCALE_OPTIONS.each do |axis, (log, flip)|
-              kvs[:scale] |= log if kvs[:"#{axis}log"]
-              kvs[:scale] |= flip if kvs[:"#{axis}flip"]
-            end
-          end
-
-          minmax(kind)
-          if kvs[:panzoom]
-            xmin, xmax, ymin, ymax = GR.panzoom(*kvs[:panzoom])
-            kvs[:xrange] = [xmin, xmax]
-            kvs[:yrange] = [ymin, ymax]
-          end
-
-          three_dimensional = THREE_DIMENSIONAL_KINDS.include?(kind)
-          major_count = three_dimensional || POLAR_KINDS.include?(kind) ? 2 : 5
-          adjust = !kvs[:panzoom] && !HEATMAP_KINDS.include?(kind)
-          xmin, xmax = kvs[:xrange]
-          ymin, ymax = kvs[:yrange]
-          if kind == :hist && kvs[:horizontal] && !kvs[:xlim]&.first
-            xmin = kvs[:xlog] ? 1 : 0
-          elsif kind == :hist && !kvs[:horizontal] && !kvs[:ylim]&.first
-            ymin = kvs[:ylog] ? 1 : 0
-          elsif (kind == :polarhist || POLAR_HEATMAP_KINDS.include?(kind)) && !kvs[:ylim]&.first
-            ymin = 0
-          end
-
-          xmin, xmax = configure_axis(:x, [xmin, xmax], major_count, adjust: adjust)
-          ymin, ymax = configure_axis(:y, [ymin, ymax], major_count, adjust: adjust)
-          configure_axis(:z, kvs[:zrange], major_count, adjust: true) if three_dimensional
-          kvs[:window] = xmin, xmax, ymin, ymax
-          apply_window(kind)
-        end
-
-        def apply_window(kind)
-          xmin, xmax, ymin, ymax = kvs[:window]
-          GR.setscale(0)
-          if POLAR_KINDS.include?(kind)
-            GR.setwindow(-1, 1, -1, 1)
-            GR.setclipregion(GR::REGION_ELLIPSE)
-          else
-            GR.setwindow(xmin, xmax, ymin, ymax)
-            GR.setclipregion(GR::REGION_RECTANGLE)
-          end
-          if THREE_DIMENSIONAL_KINDS.include?(kind)
-            zrange = kvs[:zaxis]&.at(1)&.minmax || kvs[:zrange]
-            rotation = kvs[:rotation] || 40
-            tilt = kvs[:tilt] || 60
-            GR.setwindow3d(xmin, xmax, ymin, ymax, *zrange)
-            GR.setspace3d(-rotation, tilt, 30, 0)
-          end
-          GR.setscale(kvs[:scale])
-        end
-
-
-        def draw_axes(kind, pass = 1)
-          return if kvs[:ax]
-
-          viewport = kvs[:viewport]
-          vp = kvs[:vp]
-          xtick, xorg, majorx = kvs[:xaxis]
-          ytick, yorg, majory = kvs[:yaxis]
-          drawgrid = kvs.has_key?(:grid) ? kvs[:grid] : true
-          xtick = 10 if kvs[:scale] & GR::OPTION_X_LOG != 0
-          ytick = 10 if kvs[:scale] & GR::OPTION_Y_LOG != 0
-          GR.setlinecolorind(1)
-          diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
-          GR.setlinewidth(1)
-          ticksize = 0.0075 * diag
-          if THREE_DIMENSIONAL_KINDS.include?(kind)
-            charheight = [0.024 * diag, 0.012].max
-            GR.setcharheight(charheight)
-            ztick, zorg, majorz = kvs[:zaxis]
-            rotation = kvs[:rotation] || 40
-            tilt = kvs[:tilt] || 60
-            zi = tilt >= 0 && tilt <= 90 ? 0 : 1 # Julia: 1-based index -> Ruby: 0-based index
-            xlabel = (kvs[:xlabel] || '').to_s
-            ylabel = (kvs[:ylabel] || '').to_s
-            zlabel = (kvs[:zlabel] || '').to_s
-            GR.setcharheight(charheight * 1.5)
-            GR.settitles3d(xlabel, ylabel, zlabel)
-            GR.setcharheight(charheight)
-            if pass == 1 && drawgrid
-              if rotation >= 0 && rotation < 90
-                GR.grid3d(xtick, 0, ztick, xorg[0], yorg[1], zorg[zi], 2, 0, 2)
-                GR.grid3d(0, ytick, 0, xorg[0], yorg[1], zorg[zi], 0, 2, 0)
-              elsif rotation >= 90 && rotation < 180
-                GR.grid3d(xtick, 0, ztick, xorg[1], yorg[1], zorg[zi], 2, 0, 2)
-                GR.grid3d(0, ytick, 0, xorg[1], yorg[1], zorg[zi], 0, 2, 0)
-              elsif rotation >= 180 && rotation < 270
-                GR.grid3d(xtick, 0, ztick, xorg[1], yorg[0], zorg[zi], 2, 0, 2)
-                GR.grid3d(0, ytick, 0, xorg[1], yorg[0], zorg[zi], 0, 2, 0)
-              else
-                GR.grid3d(xtick, 0, ztick, xorg[0], yorg[0], zorg[0], 2, 0, 2)
-                GR.grid3d(0, ytick, 0, xorg[0], yorg[0], zorg[zi], 0, 2, 0)
-              end
-            elsif rotation >= 0 && rotation < 90
-              GR.axes3d(xtick, 0, ztick, xorg[0], yorg[0], zorg[zi], majorx, 0, majorz, -ticksize)
-              GR.axes3d(0, ytick, 0, xorg[1], yorg[0], zorg[zi], 0, majory, 0, ticksize)
-            elsif rotation >= 90 && rotation < 180
-              GR.axes3d(0, 0, ztick, xorg[0], yorg[1], zorg[zi], 0, 0, majorz, -ticksize)
-              GR.axes3d(xtick, ytick, 0, xorg[0], yorg[0], zorg[zi], majorx, majory, 0, -ticksize)
-            elsif rotation >= 180 && rotation < 270
-              GR.axes3d(xtick, 0, ztick, xorg[1], yorg[1], zorg[zi], majorx, 0, majorz, ticksize)
-              GR.axes3d(0, ytick, 0, xorg[0], yorg[0], zorg[zi], 0, majory, 0, -ticksize)
-            else
-              GR.axes3d(0, 0, ztick, xorg[1], yorg[0], zorg[zi], 0, 0, majorz, -ticksize)
-              GR.axes3d(xtick, ytick, 0, xorg[1], yorg[1], zorg[zi], majorx, majory, 0, ticksize)
-            end
-          else
-            charheight = [0.018 * diag, 0.012].max
-            GR.setcharheight(charheight)
-            if %i[heatmap nonuniformheatmap shade contourf].include?(kind)
-              ticksize = -ticksize
-              drawgrid = false if kind == :shade
-            end
-            if kvs[:xticklabels] || kvs[:yticklabels]
-              GR.grid(xtick, ytick, xorg[0], yorg[0], majorx, majory) if drawgrid
-              fx = tick_label_callback(kvs[:xticklabels])
-              fy = tick_label_callback(kvs[:yticklabels])
-              GR.axeslbl(xtick, ytick, xorg[0], yorg[0], majorx, majory, ticksize, fx, fy)
-            elsif axis_objects_supported?
-              x_axis = GR.axis('X', tick: xtick, org: xorg[0], major_count: majorx, tick_size: ticksize)
-              y_axis = GR.axis('Y', tick: ytick, org: yorg[0], major_count: majory, tick_size: ticksize)
-              options = GR::AXES_SIMPLE_AXES | GR::AXES_TWIN_AXES
-              options |= GR::AXES_WITH_GRID if drawgrid
-              GR.drawaxes(x_axis, y_axis, options)
-            else
-              GR.grid(xtick, ytick, xorg[0], yorg[0], majorx, majory) if drawgrid
-              GR.axes(xtick, ytick, xorg[0], yorg[0], majorx, majory, ticksize)
-              GR.axes(xtick, ytick, xorg[1], yorg[1], -majorx.abs, -majory.abs, -ticksize)
-            end
-          end
-
-          if kvs.has_key?(:title)
-            GR.savestate
-            GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
-            text(0.5 * (viewport[0] + viewport[1]), vp[3], kvs[:title].to_s)
-            GR.restorestate
-          end
-          return if THREE_DIMENSIONAL_KINDS.include?(kind)
-
-          if kvs.has_key?(:xlabel)
-            GR.savestate
-            GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_BOTTOM)
-            text(0.5 * (viewport[0] + viewport[1]), vp[2] + 0.5 * charheight, kvs[:xlabel].to_s)
-            GR.restorestate
-          end
-          return unless kvs.has_key?(:ylabel)
-
-          GR.savestate
-          GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
-          GR.setcharup(-1, 0)
-          text(vp[0] + 0.5 * charheight, 0.5 * (viewport[2] + viewport[3]), kvs[:ylabel].to_s)
-          GR.restorestate
-        end
-
-        def draw_polar_axes(pass = 1)
-          return if kvs[:ax]
-
-          viewport = kvs[:viewport]
-          vp = kvs[:vp]
-          diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
-          charheight = [0.018 * diag, 0.012].max
-
-          window = kvs[:window]
-          rmin = window[2]
-          rmax = window[3]
-
-          GR.savestate
-          GR.setcharheight(charheight)
-          GR.setlinetype(GR::LINETYPE_SOLID)
-
-          tick = auto_tick(rmin, rmax)
-          n = ((rmax - rmin) / tick).truncate
-          if n <= 4
-            tick /= 2.0
-            n *= 2
-          end
-
-          first_tick = (rmin / tick).ceil
-          last_tick = (rmax / tick).floor
-          if pass == 1
-            GR.selntran(1)
-            if kvs.fetch(:grid, true)
-              (first_tick..last_tick).each do |i|
-                r = (i * tick - rmin) / (rmax - rmin)
-                next unless r > 0 && r < 1
-
-                GR.setlinecolorind(i.even? ? 88 : 90)
-                GR.drawarc(-r, r, -r, r, 0, 360)
-              end
-            end
-            GR.setclip(0)
-            GR.setlinecolorind(88)
-            GR.drawarc(-1, 1, -1, 1, 0, 360)
-
-            GR.setclip(1)
-            0.step(by: 45, to: 315) do |alpha|
-              angle = polar_angle(alpha * Math::PI / 180)
-              sinf = Math.sin(angle)
-              cosf = Math.cos(angle)
-              GR.polyline([cosf, 0], [sinf, 0]) if kvs.fetch(:grid, true)
-              GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_HALF)
-              x, y = GR.wctondc(1.1 * cosf, 1.1 * sinf)
-              GR.textext(x, y, "#{alpha}^o")
-            end
-
-            if kvs.has_key?(:title)
-              GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
-              text(0.5 * (viewport[0] + viewport[1]), vp[3] - 0.02, kvs[:title].to_s)
-            end
-          end
-
-          if pass == 2
-            fmt = GR.getformat(first_tick * tick, rmin, rmax, tick, 2)
-            GR.settextalign(GR::TEXT_HALIGN_LEFT, GR::TEXT_VALIGN_HALF)
-            (first_tick..last_tick).each do |i|
-              next unless i.even?
-
-              value = i * tick
-              r = (value - rmin) / (rmax - rmin)
-              x, y = GR.wctondc(0.05, r)
-              GR.text(x, y, GR.ftoa(value, fmt))
-            end
-          end
-
-          GR.restorestate
-        end
 
         def plot_polar(θ, ρ, mask = 0)
           window = kvs[:window]
@@ -360,7 +40,7 @@ module GR
           x = []
           y = []
           n.times do |i|
-            angle = polar_angle(θ[i])
+            angle = polar_angle(θ[i], kvs)
             x << ρ[i] * Math.cos(angle)
             y << ρ[i] * Math.sin(angle)
           end
@@ -477,109 +157,18 @@ module GR
           end
         end
 
-        def colorbar(off = 0, colors = 256, range: kvs[:zrange])
-          with_gr_state do
-            viewport = kvs[:viewport]
-            log = kvs[:scale] & GR::OPTION_Z_LOG != 0
-            zmin, zmax = axis_range(*range, nil, positive: log)
-            options = log ? GR::OPTION_Y_LOG : 0
-            options |= GR::OPTION_FLIP_Y if kvs[:zflip]
-            GR.setscale(0)
-            GR.setwindow(0, 1, zmin, zmax)
-            GR.setscale(options)
-            GR.setclipregion(GR::REGION_RECTANGLE)
-            GR.setviewport(viewport[1] + 0.02 + off, viewport[1] + 0.05 + off,
-                           viewport[2], viewport[3])
-            l = linspace(0, 1, colors).map { |i| (1000 + i * 255).round }
-            GR.setscale(options & ~GR::OPTION_Y_LOG)
-            GR.cellarray(0, 1, zmin, zmax, 1, colors, l.reverse)
-            GR.setscale(options)
-            GR.setlinecolorind(1)
-            diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
-            charheight = [0.016 * diag, 0.012].max
-            GR.setcharheight(charheight)
-            ztick = log ? 2 : auto_tick(zmin, zmax)
-            if axis_objects_supported?
-              y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
-              GR.drawaxis(y_axis)
-            else
-              GR.axes(0, ztick, 1, zmin, 0, 1, 0.005)
-            end
-          end
-        end
-
-        def rgb(color)
-          [
-            ((color >> 16) & 0xff) / 255.0,
-            ((color >> 8) & 0xff) / 255.0,
-            (color & 0xff) / 255.0
-          ]
-        end
-
         def validate
-          raise ArgumentError, "unknown plot type: #{kind}" unless PLOT_KIND.include?(kind)
+          raise ArgumentError, "unknown plot type: #{kind}" unless PLOT_KINDS.include?(kind)
 
           validate_coordinate_lengths(kind)
         end
 
         def draw
-          if scheme != 0
-            8.times do |colorind|
-              color = COLORS[scheme - 1][colorind]
-              r, g, b = rgb(color)
-              GR.setcolorrep(colorind, r, g, b)
-              GR.setcolorrep(DISTINCT_CMAP[colorind], r, g, b) if scheme != 1
-            end
-
-            r, g, b = rgb(COLORS[scheme - 1][0])
-            r2, g2, b2 = rgb(COLORS[scheme - 1][1])
-            rdiff = r2 - r
-            gdiff = g2 - g
-            bdiff = b2 - b
-
-            12.times do |colorind|
-              f = colorind / 11.0
-              GR.setcolorrep(91 - colorind, r + f * rdiff, g + f * gdiff, b + f * bdiff)
-            end
-          end
-
-          if kvs.has_key?(:font)
-            name = kvs[:font]
-            # 'Cmuserif-Math' => :cmuserif_math
-            sym_name = name.to_s.gsub('-', '_').downcase.to_sym
-            if FONTS.include?(sym_name)
-              font = FONTS[sym_name]
-              GR.settextfontprec(font, font > 200 ? 3 : 0)
-            else
-              font = GR.loadfont(name)
-              if font >= 0
-                GR.settextfontprec(font, 3)
-              else
-                warn "Unknown font name: #{name}"
-              end
-            end
-          end
-
-          set_viewport(kind, kvs[:subplot])
-          if kvs[:ax] && kvs[:window]
-            set_color_range(kind, kvs[:crange])
-            apply_window(kind)
-          else
-            set_window(kind)
-          end
-          unless kvs[:ax]
-            if %i[polar polarhist].include?(kind)
-              draw_polar_axes
-            elsif !%i[imshow isosurface].include?(kind) && !POLAR_HEATMAP_KINDS.include?(kind)
-              draw_axes(kind)
-            end
-          end
-
-          if kvs.has_key?(:colormap)
-            GR.setcolormap(kvs[:colormap])
-          else
-            GR.setcolormap(GR::COLORMAP_VIRIDIS)
-          end
+          style.apply
+          viewport.apply(kind, kvs[:subplot])
+          axes.prepare(kind)
+          axes.draw_background(kind)
+          style.apply_colormap
 
           GR.uselinespec(' ')
           args.each do |x, y, z, c, spec|
@@ -592,73 +181,12 @@ module GR
             end
           end
 
-          draw_legend if LEGEND_KINDS.include?(kind) && kvs[:labels] && !kvs[:labels].empty?
-
-        end
-
-        def draw_legend
-          w, h = legend_size
-          viewport = kvs[:viewport]
-          location = kvs[:location] || 1
-          kind = kvs[:kind] || :line
-          GR.savestate
-          GR.selntran 0
-          GR.setscale 0
-          px = case location
-               when 11, 12, 13
-                 viewport[1] + 0.11
-               when 8, 9, 10
-                 0.5 * (viewport[0] + viewport[1] - w + 0.05)
-               when 2, 3, 6
-                 viewport[0] + 0.11
-               else
-                 viewport[1] - 0.05 - w
-               end
-          py = case location
-               when 5, 6, 7, 10, 12
-                 0.5 * (viewport[2] + viewport[3] + h - 0.03)
-               when 13
-                 viewport[2] + h
-               when 3, 4, 8
-                 viewport[2] + h + 0.03
-               when 11
-                 viewport[3] - 0.03
-               else
-                 viewport[3] - 0.06
-               end
-          GR.setfillintstyle(GR::INTSTYLE_SOLID)
-          GR.setfillcolorind(0)
-          GR.fillrect(px - 0.08, px + w + 0.02, py + 0.03, py - h)
-          GR.setlinetype(GR::LINETYPE_SOLID)
-          GR.setlinecolorind(1)
-          GR.setlinewidth(1)
-          GR.drawrect(px - 0.08, px + w + 0.02, py + 0.03, py - h)
-          GR.uselinespec(' ')
-          args.first(kvs[:labels].length).zip(kvs[:labels]).each do |(_x, _y, _z, _c, spec), label|
-            label = label.to_s
-            _tbx, tby = inqtext(0, 0, label)
-            dy = [(tby[2] - tby[0]) - 0.03, 0].max
-            py -= 0.5 * dy
-
-            GR.savestate
-            if %i[scatter stem].include?(kind)
-              GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
-            end
-            mask = GR.uselinespec(spec || kvs[:spec] || '')
-            GR.polyline([px - 0.07, px - 0.01], [py, py]) if kind != :scatter && hasline(mask)
-            if %i[scatter stem].include?(kind) || hasmarker(mask)
-              GR.polymarker([px - 0.06, px - 0.02], [py, py])
-            end
-            GR.restorestate
-            GR.settextalign(GR::TEXT_HALIGN_LEFT, GR::TEXT_VALIGN_HALF)
-            text(px, py, label)
-            py -= 0.5 * dy + 0.03
-          end
-          GR.selntran(1)
-          GR.restorestate
+          legend.draw if legend.visible?(kind)
         end
 
         private
+
+        attr_reader :style, :colorbar_component
 
         def draw_series(kind, x, y, z, c, spec)
           case kind
@@ -739,7 +267,7 @@ module GR
 
           when :stem
             check_point_lengths(x, y)
-            baseline = stem_baseline
+            baseline = stem_baseline(kvs)
             GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
             GR.uselinespec(spec)
             set_marker_style
@@ -783,7 +311,7 @@ module GR
 
           when :polarhist
             ymin, ymax = kvs[:window][2..3]
-            angles = x.map { |value| polar_angle(value) * 180 / Math::PI }
+            angles = x.map { |value| polar_angle(value, kvs) * 180 / Math::PI }
             y.each_with_index do |count, i|
               radius = (count - ymin) / (ymax - ymin).to_f
               next unless radius.positive?
@@ -803,7 +331,7 @@ module GR
             z = z.reverse(1) if kvs[:xflip]
             z = z.reverse(0) if kvs[:yflip]
             colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range)) }
-            angles = x.map { |value| polar_angle(value) * 180 / Math::PI }
+            angles = x.map { |value| polar_angle(value, kvs) * 180 / Math::PI }
             radii = y.map { |value| value / y.last.to_f }
             if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
               GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
@@ -970,74 +498,9 @@ module GR
           end
         end
 
-        def configure_axis(axis, range, major_count, adjust:)
-          min, max = range
-          log_option, flip_option = AXIS_SCALE_OPTIONS.fetch(axis)
-          scale = kvs[:scale]
-          if scale & log_option == 0
-            min, max = GR.adjustlimits(min, max) if adjust && !kvs[:"#{axis}lim"]
-            tick = kvs[:"#{axis}ticks"]
-            tick = [tick, major_count] if tick.is_a?(Numeric)
-            tick_size, count = tick || [auto_tick(min, max) / major_count, major_count]
-          else
-            tick_size = count = 1
-          end
-          origin = scale & flip_option == 0 ? [min, max] : [max, min]
-          kvs[:"#{axis}axis"] = [tick_size, origin, count]
-          [min, max]
-        end
-
-        def tick_label_callback(labels)
-          GRCommons::Fiddley::Function.new(:void, %i[double double string double]) do |x, y, formatted, value|
-            label = formatted
-            if labels
-              index = value.round - 1
-              label = index.between?(0, labels.length - 1) ? labels[index].to_s : ''
-            end
-            GR.textext(x, y, label.to_s)
-          end
-        end
-
-        def axis_objects_supported?
-          # The older Ruby wrapper uses the previous native axis struct ABI.
-          GR.respond_to?(:drawaxis) && GR.method(:drawaxis).arity == 1
-        end
-
-        def with_gr_state
-          GR.savestate
-          begin
-            yield
-          ensure
-            GR.restorestate
-          end
-        end
-
-        def polar_angle(angle)
-          sign = (kvs[:theta_direction] || 1).positive? ? 1 : -1
-          offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
-          sign * angle + offset
-        end
-
-        def stem_baseline
-          baseline = kvs[:baseline] || (kvs[:ylog] ? 1 : 0)
-          unless baseline.finite? && (!kvs[:ylog] || baseline.positive?)
-            raise ArgumentError, 'stem baseline must be finite and positive on a logarithmic axis'
-          end
-
-          baseline
-        end
-
         def set_marker_style
           GR.setmarkersize(kvs[:markersize] || 1)
           GR.setborderwidth(kvs[:borderwidth] || 1)
-        end
-
-        def hasline(mask)
-          mask == 0x00 || (mask & 0x01 != 0)
-        end
-
-        def hasmarker(mask)
-          mask & 0x02 != 0
         end
 
         def colormap
@@ -1111,174 +574,6 @@ module GR
           c = c.clamp(cmin, cmax).to_f - cmin
           c /= (cmax - cmin) if cmin != cmax
           c
-        end
-
-        def inqtext(x, y, s)
-          s = s.to_s
-          if s.length >= 2 && s[0] == '$' && s[-1] == '$'
-            GR.inqmathtex(x, y, s[1..-2])
-          elsif s.include?('\\') || s.include?('_') || s.include?('^')
-            GR.inqtextext(x, y, s)
-          else
-            GR.inqtext(x, y, s)
-          end
-        end
-
-        def text(x, y, s)
-          s = s.to_s
-          if s.length >= 2 && s[0] == '$' && s[-1] == '$'
-            GR.mathtex(x, y, s[1..-2])
-          elsif s.include?('\\') || s.include?('_') || s.include?('^')
-            GR.textext(x, y, s)
-          else
-            GR.text(x, y, s)
-          end
-        end
-
-        def fix_minmax(a, b)
-          if a == b
-            padding = a.zero? ? 0.1 : a.abs * 0.1
-            a -= padding
-            b += padding
-          end
-          [a, b]
-        end
-
-        def axis_range(min, max, limits, positive:)
-          min, max = positive ? [1.0, 10.0] : [0.0, 1.0] if min > max
-          lower, upper = limits&.first, limits&.last
-          min = lower if lower
-          max = upper if upper
-          unless min.finite? && max.finite? && (!positive || [min, max].all?(&:positive?))
-            raise ArgumentError, 'axis limits must be finite and positive on a logarithmic axis'
-          end
-          if min > max && lower && upper
-            raise ArgumentError, 'axis limits must be in increasing order'
-          elsif min >= max && lower && !upper
-            max = fix_minmax(min, min).last
-          elsif min >= max && upper && !lower
-            min = fix_minmax(max, max).first
-          end
-          fix_minmax(min, max)
-        end
-
-        def extrema(a, positive: false)
-          amin = Float::INFINITY
-          amax = -Float::INFINITY
-          a.each do |el|
-            next if el.nil? || !el.finite? || (positive && !el.positive?)
-
-            amin = el if el < amin
-            amax = el if el > amax
-          end
-          [amin, amax]
-        end
-
-        def minmax(kind)
-          xmin = ymin = zmin = Float::INFINITY
-          xmax = ymax = zmax = -Float::INFINITY
-          scale = kvs[:scale] || 0
-          args.each do |x, y, z|
-            if x
-              x0, x1 = extrema(x, positive: scale & GR::OPTION_X_LOG != 0)
-              xmin = [x0, xmin].min
-              xmax = [x1, xmax].max
-            elsif %i[volume isosurface].include?(kind)
-              xmin = -1
-              xmax = 1
-            else
-              xmin = 0
-              xmax = 1
-            end
-            if y
-              y0, y1 = extrema(y, positive: scale & GR::OPTION_Y_LOG != 0)
-              ymin = [y0, ymin].min
-              ymax = [y1, ymax].max
-            elsif %i[volume isosurface].include?(kind)
-              ymin = -1
-              ymax = 1
-            else
-              ymin = 0
-              ymax = 1
-            end
-            z = nil if kind == :imshow && z.is_a?(String)
-            if z
-              z0, z1 = extrema(z, positive: scale & GR::OPTION_Z_LOG != 0)
-              zmin = [z0, zmin].min
-              zmax = [z1, zmax].max
-            elsif %i[volume isosurface].include?(kind)
-              zmin = -1
-              zmax = 1
-            else
-              zmin = 0
-              zmax = 1
-            end
-          end
-          if kind == :stem
-            baseline = stem_baseline
-            ymin = [ymin, baseline].min
-            ymax = [ymax, baseline].max
-          end
-          xmin, xmax = axis_range(xmin, xmax, kvs[:xlim], positive: scale & GR::OPTION_X_LOG != 0)
-          ymin, ymax = axis_range(ymin, ymax, kvs[:ylim], positive: scale & GR::OPTION_Y_LOG != 0)
-          zmin, zmax = axis_range(zmin, zmax, kvs[:zlim], positive: scale & GR::OPTION_Z_LOG != 0)
-
-          # kvs[:xlim], kvs[:ylim], kvs[:zlim] is supposed to be Array or Range
-          kvs[:xrange] = [xmin, xmax]
-          kvs[:yrange] = [ymin, ymax]
-          kvs[:zrange] = [zmin, zmax]
-
-          set_color_range(kind)
-        end
-
-        def set_color_range(kind, inherited = nil)
-          if inherited&.all?(&:finite?) && inherited.first <= inherited.last
-            cmin, cmax = inherited
-          else
-            cmin = Float::INFINITY
-            cmax = -Float::INFINITY
-            args.each do |_, _, z, c|
-              values = c || z
-              next if values.nil? || (kind == :imshow && values.is_a?(String))
-
-              min, max = extrema(values)
-              cmin = [cmin, min].min
-              cmax = [cmax, max].max
-            end
-          end
-          limits = kvs[:clim]
-          kvs[:crange] = [limits&.first || cmin, limits&.last || cmax]
-        end
-
-        def auto_tick(amin, amax)
-          scale = 10.0**Math.log10(amax - amin).truncate
-          tick_size = [5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01]
-          tick = 1.0
-          tick_size.each_with_index do |tsize, i|
-            n = ((amax - amin) / scale / tsize).truncate
-            if n > 7
-              tick = tick_size[i - 1]
-              break
-            end
-          end
-          tick * scale
-        end
-
-        def legend_size
-          scale = GR.inqscale
-          GR.selntran(0)
-          GR.setscale(0)
-          w = 0
-          h = 0
-          kvs[:labels].each do |label|
-            label = label.to_s
-            tbx, tby = inqtext(0, 0, label)
-            w = [w, tbx[2] - tbx[0]].max
-            h += [tby[2] - tby[0], 0.03].max
-          end
-          GR.setscale(scale)
-          GR.selntran(1)
-          [w, h]
         end
 
         def scattered_grid_data?(x, y, z)
