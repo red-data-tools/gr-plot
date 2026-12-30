@@ -250,6 +250,19 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_step_stairs_and_polar_reject_mismatched_coordinate_counts_before_drawing
+    [:step, :stairs, :polar].each do |kind|
+      calls = capture_gr_calls(:clearws) do
+        assert_raise(ArgumentError) { GR.public_send(kind, [1, 2, 3], [4]) }
+        assert_raise(ArgumentError) { GR.public_send(kind, [], [4]) }
+        assert_raise(ArgumentError) { GR.public_send(kind, Numo::DFloat[1], Numo::DFloat[2, 3]) }
+      end
+
+      assert_empty calls
+      assert_nothing_raised { GR.public_send(kind, [], []) }
+    end
+  end
+
   def test_stairs_legend_uses_the_plot_line_spec_and_only_labeled_series
     calls = capture_gr_calls(:polymarker) do
       GR.stairs([[1, 2], [3, 4]], [[1, 2], [4, 5]], spec: 'o', labels: ['First'])

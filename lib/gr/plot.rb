@@ -727,6 +727,7 @@ module GR
       kind = kvs[:kind] || :line
       raise ArgumentError, "unknown plot type: #{kind}" unless PLOT_KIND.include?(kind)
 
+      validate_coordinate_lengths(kind)
       GR.clearws if kvs[:clear]
 
       if scheme != 0
@@ -1323,6 +1324,17 @@ module GR
 
     # Normalize a color c with the range [cmin, cmax]
     #   0 <= normalize_color(c, cmin, cmax) <= 1
+    def validate_coordinate_lengths(kind)
+      return unless %i[step stairs polar].include?(kind)
+
+      args.each do |x, y|
+        unless x.respond_to?(:length) && y.respond_to?(:length)
+          raise ArgumentError, "#{kind} requires two coordinate sequences"
+        end
+        check_point_lengths(x, y)
+      end
+    end
+
     def check_point_lengths(*coordinates)
       GRCommons::GRCommonUtils.equal_length(*coordinates.compact)
     end
