@@ -321,6 +321,16 @@ class PlotTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { GR.isosurface(grid, isovalue: Float::NAN) }
   end
 
+  def test_volume_uses_spatial_z_limits_and_validates_its_voxels
+    voxels = Numo::DFloat.new(4, 4, 4).seq / 63
+    plot = GR.volume(voxels)
+
+    assert_equal [-1, 1], plot.kvs[:zrange]
+    assert_equal [-1.0, 1.0], plot.kvs[:zaxis][1]
+    assert_raise(ArgumentError) { GR.volume([[1, 2], [3, 4]]) }
+    assert_raise(ArgumentError) { GR.volume(voxels, algorithm: 3) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

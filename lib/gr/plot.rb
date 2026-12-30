@@ -1144,13 +1144,15 @@ module GR
           GR.setpicturesizeforvolume((w * ratio).round, (h * ratio).round)
           require 'gr3'
           GR3.clear
-          ambient, diffuse, specular, specular_power = GR3.getlightparameters
+          lighting = GR3.getlightparameters
           GR3.setlightparameters(0.8, 0.2, 0.1, 10.0)
-          dmin, dmax = GR3.volume(z, algorithm)
-          GR3.setlightparameters(ambient, diffuse, specular, specular_power)
+          begin
+            kvs[:crange] = GR3.volume(c, algorithm)
+          ensure
+            GR3.setlightparameters(*lighting)
+          end
           draw_axes(kind, 2)
-          kvs[:zrange] = [dmin, dmax]
-          colorbar(0.05)
+          colorbar(0.05, range: kvs[:crange])
 
         when :plot3
           mask = GR.uselinespec(spec)
@@ -1702,8 +1704,16 @@ module GR
 
     # (Plot)
     def volume(v, kv = {})
-      create_plot(:volume, v, kv) do |plt|
-        plt.args = [[nil, nil, v, nil, '']]
+      v = Numo::DFloat.cast(v)
+      unless v.ndim == 3 && !v.empty? && v.isfinite.all?
+        raise ArgumentError, 'expected a nonempty finite three-dimensional volume'
+      end
+      if kv[:algorithm] && ![0, 1, 2].include?(kv[:algorithm])
+        raise ArgumentError, 'unknown volume rendering algorithm'
+      end
+
+      create_plot(:volume, kv) do |plt|
+        plt.args = [[nil, nil, nil, v, '']]
       end
     end
 
