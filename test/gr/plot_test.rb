@@ -199,6 +199,15 @@ class PlotTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { GR.barplot(['a'], [3, 5]) }
   end
 
+  def test_shade_uses_lines_for_nan_breaks_in_either_axis
+    broken = [1, Float::NAN, 3]
+    values = [1, 2, 3]
+    [[broken, values], [values, broken], [values, Numo::DFloat.cast(broken)]].each do |x, y|
+      calls = capture_gr_calls(:shadelines) { GR.shade(x, y) }
+      assert_equal 1, calls.length
+    end
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

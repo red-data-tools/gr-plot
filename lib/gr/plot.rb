@@ -1168,7 +1168,7 @@ module GR
 
         when :shade
           xform = kvs[:xform] || 5
-          if (x.respond_to?(:isnan) && x.isnan.any?) || (x.is_a?(Array) && x.include?(Float::NAN))
+          if [x, y].any? { |values| values.respond_to?(:isnan) ? values.isnan.any? : values.any? { |v| v.is_a?(Float) && v.nan? } }
             GR.shadelines(x, y, xform: xform)
           else
             GR.shadepoints(x, y, xform: xform)
