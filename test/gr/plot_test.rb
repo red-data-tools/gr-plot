@@ -92,6 +92,18 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_tricont_uses_requested_levels
+    coordinates = [[0, 1, 0], [0, 0, 1], [0, 2, 4]]
+    calls = capture_gr_calls(:tricontour) { GR.tricont(*coordinates, levels: [0.5, 2, 3.5]) }
+    assert_equal [[*coordinates, [0.5, 2, 3.5]]], calls
+
+    calls = capture_gr_calls(:tricontour) { GR.tricont(*coordinates, levels: 3) }
+    assert_equal [[*coordinates, [0, 2, 4]]], calls
+    [[], '0.5', [Float::NAN]].each do |levels|
+      assert_raise(ArgumentError) { GR.tricont(*coordinates, levels: levels) }
+    end
+  end
+
   def test_triangular_plots_expand_grid_coordinates
     [:tricont, :trisurf].each do |kind|
       x, y, z = GR.public_send(kind, [[1, 2, 3], [4, 5, 6]]).args.first

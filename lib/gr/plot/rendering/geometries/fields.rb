@@ -82,8 +82,14 @@ module GR
           end
 
           def draw_triangular_contour(kvs)
-            zmin, zmax = kvs[:zrange]
-            levels = linspace(zmin, zmax, 20)
+            levels = kvs[:levels] || 20
+            levels = linspace(*kvs[:zrange], [levels, 2].max) if levels.is_a?(Integer)
+            levels = levels.to_a if levels.respond_to?(:to_a)
+            unless levels.is_a?(Array) && !levels.empty? &&
+                   levels.all? { |level| level.is_a?(Numeric) && level.real? && level.finite? }
+              raise ArgumentError, 'expected a nonempty sequence of finite contour levels'
+            end
+
             GR.tricontour(x, y, z, levels)
             Geometry::ColorData.new
           end
