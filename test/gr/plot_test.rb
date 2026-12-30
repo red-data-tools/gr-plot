@@ -358,6 +358,28 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_savefig_keeps_held_series_on_one_svg_page
+    GR.plot([1, 2], [1, 2], grid: false, xlim: [1, 2], ylim: [1, 2])
+    GR.plot([1, 2], [2, 1], GR.hold)
+
+    Dir.mktmpdir do |dir|
+      filename = File.join(dir, 'overlay.svg')
+      GR.savefig(filename)
+
+      assert_equal ['overlay.svg'], Dir.children(dir)
+      lines = File.read(filename).scan(/<polyline[^>]*points="([^"]+)"/).flatten
+      diagonal_slopes = lines.filter_map do |points|
+        endpoints = points.split
+        next unless endpoints.length == 2
+
+        (x1, y1), (x2, y2) = endpoints.map { |point| point.split(',').map(&:to_f) }
+        (x2 - x1) * (y2 - y1) <=> 0
+      end
+      assert_include diagonal_slopes, -1
+      assert_include diagonal_slopes, 1
+    end
+  end
+
   def test_savefig_closes_the_print_workstation_after_an_error
     GR.plot([1, 2])
     Dir.mktmpdir do |dir|
