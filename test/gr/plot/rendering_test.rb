@@ -55,4 +55,28 @@ class PlotRenderingTest < Test::Unit::TestCase
       assert_match(/Right panel/, svg)
     end
   end
+
+  def test_ruby_matrix_plots_export_without_loading_numo
+    script = <<~'RUBY'
+      require 'gr/plot'
+
+      matrix = [[1, 2, 3], [4, 5, 6]]
+      GR.plot([1, 2], [3, 4])
+      GR.contour(matrix)
+      GR.polarheatmap(matrix, xflip: true)
+      GR.imshow(matrix, title: 'Ruby array')
+      GR.savefig(ARGV.fetch(0))
+
+      abort 'gr-plot loaded Numo' if defined?(Numo)
+    RUBY
+
+    Dir.mktmpdir do |dir|
+      filename = File.join(dir, 'array.svg')
+      lib = File.expand_path('../../../lib', __dir__)
+      stdout, stderr, status = Open3.capture3(RbConfig.ruby, '-I', lib, '-e', script, filename)
+
+      assert_predicate status, :success?, stdout + stderr
+      assert_match(/Ruby array/, File.read(filename))
+    end
+  end
 end

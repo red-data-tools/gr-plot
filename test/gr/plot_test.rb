@@ -321,12 +321,29 @@ class PlotTest < Test::Unit::TestCase
   def test_colored_lines_accept_numo_arrays
     x = Numo::DFloat[1, 2]
     y = Numo::DFloat[3, 4]
-    colors = Numo::DFloat[5, 10]
+    colors = Numo::UInt8[5, 10]
     calls = capture_gr_calls(:gdp) do
       GR.plot(x, y, nil, colors, clim: 5..10, linewidth: 2)
     end
 
     assert_equal [[x, y, GR::GDP_DRAW_LINES, [200, GR.inqcolor(1000), 200, GR.inqcolor(1255)]]], calls
+  end
+
+  def test_scatter_accepts_integer_numo_color_values
+    calls = capture_gr_calls(:setmarkercolorind) do
+      GR.scatter([1, 2], [2, 3], nil, Numo::UInt8[5, 10], clim: 5..10)
+    end
+
+    assert_equal [[1000], [1255]], calls
+  end
+
+  def test_polar_paths_keep_fractional_coordinates_for_integer_numo_radii
+    plot = GR::Plot.new(window: [0, 2 * Math::PI, 0, 4])
+    calls = capture_gr_calls(:polyline) do
+      plot.plot_polar([0, 0, 0], Numo::UInt8[1, 2, 3])
+    end
+
+    assert_equal [[[0.25, 0.5, 0.75], [0, 0, 0]]], calls
   end
 
   def test_isosurface_draws_its_title

@@ -48,6 +48,7 @@ module GR
         end
 
         def extrema(a, positive: false)
+          a = a.flatten if a.is_a?(Array) && a.first.is_a?(Array)
           amin = Float::INFINITY
           amax = -Float::INFINITY
           a.each do |el|

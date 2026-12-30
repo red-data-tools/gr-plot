@@ -13,6 +13,8 @@ module GR
             if scattered_grid_data?(x, y, z)
               x, y, z = GR.gridit(x, y, z, 200, 200)
               zmin, zmax = fix_minmax(*extrema(z))
+            elsif z.is_a?(Array)
+              z = z.flatten
             end
 
             # kvs[:zlim] is supposed to be Array or Range
@@ -55,6 +57,7 @@ module GR
           def draw_wireframe(_options)
             x, y, z = self.x, self.y, self.z
             x, y, z = GR.gridit(x, y, z, 50, 50) if scattered_grid_data?(x, y, z)
+            z = z.flatten if z.is_a?(Array)
             GR.setfillcolorind(0)
             GR._surface_(x, y, z, GR::OPTION_FILLED_MESH)
           end
@@ -62,6 +65,7 @@ module GR
           def draw_surface(kvs)
             x, y, z = self.x, self.y, self.z
             x, y, z = GR.gridit(x, y, z, 200, 200) if scattered_grid_data?(x, y, z)
+            z = z.flatten if z.is_a?(Array)
             if kvs[:accelerate] == false
               GR._surface_(x, y, z, GR::OPTION_COLORED_MESH)
             else

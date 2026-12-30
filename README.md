@@ -14,6 +14,10 @@ A simple, matlab-style API for [GR.rb](https://github.com/red-data-tools/GR.rb)
 gem install gr-plot
 ```
 
+Ruby arrays work without a Numo gem when using a version of `ruby-gr` with
+optional Numo support. To use Numo arrays, declare either `numo-narray` or
+`numo-narray-alt` in your application and load it with `require 'numo/narray'`.
+
 ## Usage
 
 * [wiki](https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions)

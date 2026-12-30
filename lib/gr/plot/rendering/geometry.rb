@@ -110,7 +110,7 @@ module GR
 
         def color_indices(values, kvs)
           cmin, cmax = kvs[:crange]
-          values.map { |value| heatmap_color_index(normalize_color(value, cmin, cmax)) }
+          values.to_a.map { |value| heatmap_color_index(normalize_color(value, cmin, cmax)) }
         end
 
         def heatmap_color_range(z, kvs)
@@ -141,7 +141,6 @@ module GR
         end
 
         def normalize_color(c, cmin, cmax)
-          # NOTE: narray.map{|i| normalize_color(i)} There's room for speedup.
           return Float::NAN if c.nil? || !c.finite? || cmin > cmax
 
           c = c.clamp(cmin, cmax).to_f - cmin
@@ -150,11 +149,7 @@ module GR
         end
 
         def scattered_grid_data?(x, y, z)
-          (!narray?(z) || z.ndim == 1) && x.length == z.length && y.length == z.length
-        end
-
-        def narray?(data)
-          GRCommons::GRCommonUtils.narray?(data)
+          x.length == z.length && y.length == z.length && !Grid.matrix_shape(z)
         end
       end
     end

@@ -9,7 +9,7 @@ module GR
             window = kvs[:window]
             rmin = window[2]
             rmax = window[3]
-            ρ = ρ.map { |i| (i - rmin) / (rmax - rmin) }
+            ρ = ρ.to_a.map { |i| (i - rmin).fdiv(rmax - rmin) }
             n = ρ.length
             x = []
             y = []
@@ -38,7 +38,7 @@ module GR
               if c
                 check_point_lengths(x, y, c)
                 width = (100 * linewidth).round
-                attributes = color_indices(c, kvs).to_a.flat_map do |index|
+                attributes = color_indices(c, kvs).flat_map do |index|
                   color = GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
                   [width, color]
                 end

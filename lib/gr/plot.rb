@@ -5,7 +5,6 @@ require 'forwardable'
 require_relative 'plot/version'
 autoload :GR3, 'gr3'
 
-require 'numo/narray'
 require_relative 'plot/histogram'
 require_relative 'plot/rendering'
 
@@ -346,8 +345,9 @@ module GR
 
     # (Plot)
     def volume(v, kv = {})
-      v = Numo::DFloat.cast(v)
-      unless v.ndim == 3 && !v.empty? && v.isfinite.all?
+      v = Numo::DFloat.cast(v) if narray?(v)
+      grid = GR::Plot::Rendering::Grid
+      unless grid.volume_shape(v) && grid.finite_volume?(v)
         raise ArgumentError, 'expected a nonempty finite three-dimensional volume'
       end
       if kv[:algorithm] && ![0, 1, 2].include?(kv[:algorithm])
@@ -380,11 +380,11 @@ module GR
         if horizontal
           plt.args = [[hc, wc, nil, nil, '']]
           plt.kvs[:yticks] = [1, 1]
-          plt.kvs[:yticklabels] = labels.map(&:to_s)
+          plt.kvs[:yticklabels] = labels.to_a.map(&:to_s)
         else
           plt.args = [[wc, hc, nil, nil, '']]
           plt.kvs[:xticks] = [1, 1]
-          plt.kvs[:xticklabels] = labels.map(&:to_s)
+          plt.kvs[:xticklabels] = labels.to_a.map(&:to_s)
         end
       end
     end
@@ -420,8 +420,10 @@ module GR
 
     # (Plot) Draw an isosurface.
     def isosurface(v, kv = {})
-      v = Numo::DFloat.cast(v)
-      unless v.ndim == 3 && v.shape.all? { |length| length >= 2 } && v.isfinite.all?
+      v = Numo::DFloat.cast(v) if narray?(v)
+      grid = GR::Plot::Rendering::Grid
+      shape = grid.volume_shape(v)
+      unless shape && shape.all? { |length| length >= 2 } && grid.finite_volume?(v)
         raise ArgumentError, 'isosurface data must be a finite three-dimensional grid with at least two samples per axis'
       end
       if kv[:isovalue] && !kv[:isovalue].finite?
@@ -506,13 +508,13 @@ module GR
       case args.length
       when 1
         z = plot_matrix(args.first)
-        height, width = z.shape
+        height, width = GR::Plot::Rendering::Grid.matrix_shape(z)
         x = (1..width).to_a
         y = (1..height).to_a
       when 3
         x, y, z = args
         z = plot_matrix(z)
-        height, width = z.shape
+        height, width = GR::Plot::Rendering::Grid.matrix_shape(z)
       else
         raise ArgumentError, 'expected a matrix or x, y and a matrix'
       end
@@ -529,13 +531,13 @@ module GR
       case args.length
       when 1
         z = plot_matrix(args.first)
-        height, width = z.shape
+        height, width = GR::Plot::Rendering::Grid.matrix_shape(z)
         angles = (0..width).map { |i| i.to_f / width * 2 * Math::PI }
         radii = (0..height).map { |i| i.to_f / height }
       when 3
         angles, radii, z = args
         z = plot_matrix(z)
-        height, width = z.shape
+        height, width = GR::Plot::Rendering::Grid.matrix_shape(z)
         raise ArgumentError, 'polar heatmap radii must be nonnegative' if radii.first.negative?
 
         angles = heatmap_edges(angles, width)
@@ -578,27 +580,28 @@ module GR
       series = series.map do |values|
         if values.length == 1
           z = plot_matrix(values.first)
-          height, width = z.shape
+          height, width = GR::Plot::Rendering::Grid.matrix_shape(z)
           x = (1..width).to_a
           y = (1..height).to_a
         else
           x, y, z = values
-          z = plot_matrix(z) if rectangular_rows?(z)
+          z = plot_matrix(z) if z.is_a?(Array) && z.any?(Array)
         end
 
         if z.respond_to?(:call)
           z = plot_matrix(y.to_a.map { |yi| x.to_a.map { |xi| z.call(xi, yi) } })
         end
 
-        if narray?(z) && z.ndim == 2
-          unless z.shape == [y.length, x.length]
+        matrix_shape = GR::Plot::Rendering::Grid.matrix_shape(z)
+        if matrix_shape
+          unless x && y && matrix_shape == [y.length, x.length]
             raise ArgumentError, 'grid shape must match the y and x coordinate lengths'
           end
           if triangular
             x, y = [x.to_a * y.length, y.to_a.flat_map { |value| Array.new(x.length, value) }]
             z = z.flatten
           end
-        elsif !x || !y || !z ||
+        elsif !x || !y || !z || (narray?(z) && z.ndim != 1) ||
               (triangular ? x.length != z.length || y.length != z.length :
                 z.length != x.length * y.length && (x.length != z.length || y.length != z.length))
           raise ArgumentError, 'expected x, y and z coordinates with matching dimensions'
@@ -615,14 +618,11 @@ module GR
     end
 
     def plot_matrix(data)
-      if rectangular_rows?(data)
-        width = data.first.length
-        raise ArgumentError, 'matrix rows must have the same length' unless data.all? { |row| row.length == width }
+      if GR::Plot::Rendering::Grid.matrix_shape(data)
+        return data if narray?(data)
 
-        data = Numo::DFloat.cast(data)
+        return data.map { |row| row.map { |value| value.nil? ? Float::NAN : Float(value) } }
       end
-      return data if narray?(data) && data.ndim == 2 && !data.empty?
-
       raise ArgumentError, 'expected a nonempty two-dimensional matrix'
     end
 

@@ -2,7 +2,6 @@
 
 require 'gr'
 require 'forwardable'
-require 'numo/narray'
 
 module GR
   class Plot
@@ -56,6 +55,7 @@ module GR
 end
 
 require_relative 'rendering/coordinates'
+require_relative 'rendering/grid'
 require_relative 'rendering/drawing'
 require_relative 'rendering/style'
 require_relative 'rendering/workstation'

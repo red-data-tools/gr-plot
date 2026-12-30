@@ -14,7 +14,7 @@ module GR
               width, height, data = GR.readimage(img)
               raise ArgumentError, "could not read image: #{img}" unless width.positive? && height.positive?
             else
-              height, width = img.shape
+              height, width = Grid.matrix_shape(img)
               cmin, cmax = kvs[:crange]
               cmap = colormap
               data = img.flatten.to_a.map { |value| to_rgba(normalize_color(value, cmin, cmax), cmap) }
@@ -60,14 +60,14 @@ module GR
           private
 
           def draw_polar_heatmap(kvs)
-            z = self.z
-            h, w = z.shape
+            h, w = Grid.matrix_shape(z)
             color_range = heatmap_color_range(z, kvs)
-            z = z.reverse(1) if kvs[:xflip]
-            z = z.reverse(0) if kvs[:yflip]
-            colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range, kvs)) }
-            angles = x.map { |value| polar_angle(value, kvs) * 180 / Math::PI }
-            radii = y.map { |value| value / y.last.to_f }
+            rows = z.to_a
+            rows = rows.map(&:reverse) if kvs[:xflip]
+            rows = rows.reverse if kvs[:yflip]
+            colors = rows.flatten.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range, kvs)) }
+            angles = x.to_a.map { |value| polar_angle(value, kvs) * 180 / Math::PI }
+            radii = y.to_a.map { |value| value / y.last.to_f }
             if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
               GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
             else
@@ -77,7 +77,7 @@ module GR
           end
 
           def draw_heatmap(kvs)
-            h, w = z.shape
+            h, w = Grid.matrix_shape(z)
             cmap = colormap
             color_range = heatmap_color_range(z, kvs)
             levels = kvs[:levels] || 256

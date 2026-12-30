@@ -6,7 +6,7 @@ module GR
       module Geometries
         module Volumes
           def draw_isosurface(kvs, v)
-            vmin, vmax = v.minmax
+            vmin, vmax = v.is_a?(Array) ? v.flatten.minmax : v.minmax
             isovalue = kvs[:isovalue] || 0.5
             return if vmin == vmax || !isovalue.between?(vmin, vmax)
 
@@ -28,14 +28,23 @@ module GR
               ymax = [centery + 0.5 * height, viewport[3]].min
             end
 
+            nx, ny, nz = Grid.volume_shape(v)
             max_uint = (2**16 - 1)
-            values = Numo::UInt16.cast(((v - vmin) / (vmax - vmin) * max_uint).round)
-            nx, ny, nz = v.shape
-            level = ((isovalue - vmin) / (vmax - vmin) * max_uint).round
+            level = ((isovalue - vmin).fdiv(vmax - vmin) * max_uint).round
             rotation = ((kvs[:rotation] || 40) * Math::PI / 180.0)
             tilt = ((kvs[:tilt] || 60) * Math::PI / 180.0)
             r = 2.5
             require 'gr3'
+            if defined?(Numo::DFloat)
+              data = Numo::DFloat.cast(v)
+              values = Numo::UInt16.cast(((data - vmin) / (vmax - vmin) * max_uint).round)
+            else
+              values = v.map do |plane|
+                plane.map do |row|
+                  row.map { |value| ((value - vmin).fdiv(vmax - vmin) * max_uint).round }
+                end
+              end
+            end
             GR3.clear
             mesh = GR3.createisosurfacemesh(values, [2.0 / (nx - 1), 2.0 / (ny - 1), 2.0 / (nz - 1)],
                                             [-1, -1, -1],
