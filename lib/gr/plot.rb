@@ -938,15 +938,20 @@ module GR
 
         when :scatter
           GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
-          if z || c
-            if c
-              cmin, cmax = kvs[:crange]
-              c = c.map { |i| normalize_color(i, cmin, cmax) }
-              c = c.map { |i| (1000 + i * 255).round }
+          GR.uselinespec(spec)
+          GR.setmarkersize(kvs[:markersize] || 1)
+          GR.setborderwidth(kvs[:borderwidth] || 1)
+          if c
+            check_point_lengths(x, y, z, c)
+            color_indices(c).each_with_index do |index, i|
+              next if index.negative?
+
+              GR.setmarkercolorind(index)
+              GR.setmarkersize(z[i]) if z
+              GR.polymarker([x[i]], [y[i]])
             end
-            GR.polymarker(x, y, z, c)
           else
-            GR.polymarker(x, y)
+            GR.polymarker(x, y, z)
           end
 
         when :stem
@@ -1125,12 +1130,15 @@ module GR
 
         when :scatter3
           GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
+          GR.uselinespec(spec)
+          GR.setmarkersize(kvs[:markersize] || 1)
+          GR.setborderwidth(kvs[:borderwidth] || 1)
           if c
-            cmin, cmax = kvs[:crange]
-            c = c.map { |i| normalize_color(i, cmin, cmax) }
-            cind = c.map { |i| (1000 + i * 255).round }
-            x.length.times do |i|
-              GR.setmarkercolorind(cind[i])
+            check_point_lengths(x, y, z, c)
+            color_indices(c).each_with_index do |index, i|
+              next if index.negative?
+
+              GR.setmarkercolorind(index)
               GR.polymarker3d([x[i]], [y[i]], [z[i]])
             end
           else
@@ -1327,6 +1335,15 @@ module GR
 
     # Normalize a color c with the range [cmin, cmax]
     #   0 <= normalize_color(c, cmin, cmax) <= 1
+    def check_point_lengths(*coordinates)
+      GRCommons::GRCommonUtils.equal_length(*coordinates.compact)
+    end
+
+    def color_indices(values)
+      cmin, cmax = kvs[:crange]
+      values.map { |value| heatmap_color_index(normalize_color(value, cmin, cmax)) }
+    end
+
     def heatmap_color_range(z)
       log = kvs[:scale] & GR::OPTION_Z_LOG != 0
       data_range = log ? extrema(z, positive: true) : kvs[:crange]
@@ -1482,14 +1499,8 @@ module GR
       kvs[:yrange] = [ymin, ymax]
       kvs[:zrange] = [zmin, zmax]
 
-      if kvs.has_key?(:clim)
-        c0, c1 = kvs[:clim]
-        c0 ||= cmin
-        c1 ||= cmax
-        kvs[:crange] = [c0, c1]
-      else
-        kvs[:crange] = [cmin, cmax]
-      end
+      limits = kvs[:clim]
+      kvs[:crange] = [limits&.first || cmin, limits&.last || cmax]
     end
 
     def to_wc(wn)

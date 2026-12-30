@@ -253,6 +253,16 @@ class PlotTest < Test::Unit::TestCase
     assert_nothing_raised { GR.plot([1, 2], labels: nil) }
   end
 
+  def test_scatter_colors_respect_shared_limits_and_skip_missing_values
+    [:scatter, :scatter3].each do |kind|
+      calls = capture_gr_calls(:setmarkercolorind) do
+        GR.public_send(kind, [1, 2, 3], [2, 3, 4], [3, 4, 5], [5, nil, 10], clim: 0..20)
+      end
+
+      assert_equal [[1064], [1128]], calls
+    end
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
