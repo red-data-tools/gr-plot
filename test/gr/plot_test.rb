@@ -362,6 +362,16 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [[3.0, 4.0, 5.0], [5.0, 6.0, 7.0]], plot.args.first[2].to_a
   end
 
+  def test_series_restores_transparency_after_drawing_raises
+    previous = GR.inqtransparency
+    GR.settransparency(0.75)
+
+    assert_raise(ArgumentError) { GR.plot([1, 2], [3], alpha: 0.25) }
+    assert_in_delta 0.75, GR.inqtransparency, 1e-5
+  ensure
+    GR.settransparency(previous)
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

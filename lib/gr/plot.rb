@@ -784,34 +784,34 @@ module GR
     end
 
     def colorbar(off = 0, colors = 256, range: kvs[:zrange])
-      GR.savestate
-      viewport = kvs[:viewport]
-      log = kvs[:scale] & GR::OPTION_Z_LOG != 0
-      zmin, zmax = axis_range(*range, nil, positive: log)
-      options = log ? GR::OPTION_Y_LOG : 0
-      options |= GR::OPTION_FLIP_Y if kvs[:zflip]
-      GR.setscale(0)
-      GR.setwindow(0, 1, zmin, zmax)
-      GR.setscale(options)
-      GR.setclipregion(GR::REGION_RECTANGLE)
-      GR.setviewport(viewport[1] + 0.02 + off, viewport[1] + 0.05 + off,
-                     viewport[2], viewport[3])
-      l = linspace(0, 1, colors).map { |i| (1000 + i * 255).round }
-      GR.setscale(options & ~GR::OPTION_Y_LOG)
-      GR.cellarray(0, 1, zmin, zmax, 1, colors, l.reverse)
-      GR.setscale(options)
-      GR.setlinecolorind(1)
-      diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
-      charheight = [0.016 * diag, 0.012].max
-      GR.setcharheight(charheight)
-      ztick = log ? 2 : auto_tick(zmin, zmax)
-      y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
-      if GR.method(:drawaxis).arity == 1
-        GR.drawaxis(y_axis)
-      else
-        GR.drawaxis('Y', y_axis)
+      with_gr_state do
+        viewport = kvs[:viewport]
+        log = kvs[:scale] & GR::OPTION_Z_LOG != 0
+        zmin, zmax = axis_range(*range, nil, positive: log)
+        options = log ? GR::OPTION_Y_LOG : 0
+        options |= GR::OPTION_FLIP_Y if kvs[:zflip]
+        GR.setscale(0)
+        GR.setwindow(0, 1, zmin, zmax)
+        GR.setscale(options)
+        GR.setclipregion(GR::REGION_RECTANGLE)
+        GR.setviewport(viewport[1] + 0.02 + off, viewport[1] + 0.05 + off,
+                       viewport[2], viewport[3])
+        l = linspace(0, 1, colors).map { |i| (1000 + i * 255).round }
+        GR.setscale(options & ~GR::OPTION_Y_LOG)
+        GR.cellarray(0, 1, zmin, zmax, 1, colors, l.reverse)
+        GR.setscale(options)
+        GR.setlinecolorind(1)
+        diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
+        charheight = [0.016 * diag, 0.012].max
+        GR.setcharheight(charheight)
+        ztick = log ? 2 : auto_tick(zmin, zmax)
+        y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
+        if GR.method(:drawaxis).arity == 1
+          GR.drawaxis(y_axis)
+        else
+          GR.drawaxis('Y', y_axis)
+        end
       end
-      GR.restorestate
     end
 
     def rgb(color)
@@ -905,318 +905,10 @@ module GR
         next if x&.empty? || y&.empty?
 
         spec ||= kvs[:spec] || ''
-        GR.savestate
-        GR.settransparency(kvs[:alpha]) if kvs.has_key?(:alpha)
-
-        case kind
-
-        when :line
-          mask = GR.uselinespec(spec)
-          if hasline(mask)
-            linewidth = kvs[:linewidth] || 1
-            GR.setlinewidth(linewidth)
-            if c
-              check_point_lengths(x, y, c)
-              colors = color_indices(c).map do |index|
-                GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
-              end
-              width = (100 * linewidth).round
-              GR.gdp(x, y, GR::GDP_DRAW_LINES, colors.flat_map { |color| [width, color] })
-            else
-              GR.polyline(x, y)
-            end
-          end
-          if hasmarker(mask)
-            set_marker_style
-            GR.polymarker(x, y)
-          end
-
-        when :step, :stairs
-          mask = GR.uselinespec(spec)
-          if hasline(mask)
-            GR.setlinewidth(kvs[:linewidth] || 1)
-            where = kvs[:where] || 'mid'
-            n = x.length
-            xs = [x[0]]
-            case where
-            when 'pre'
-              ys = [y[0]]
-              (n - 1).times do |i|
-                xs << x[i]     << x[i + 1]
-                ys << y[i + 1] << y[i + 1]
-              end
-            when 'post'
-              ys = [y[0]]
-              (n - 1).times do |i|
-                xs << x[i + 1] << x[i + 1]
-                ys << y[i]     << y[i + 1]
-              end
-            else
-              ys = []
-              (n - 1).times do |i|
-                xs << 0.5 * (x[i] + x[i + 1]) << 0.5 * (x[i] + x[i + 1])
-                ys << y[i] << y[i]
-              end
-              xs << x[n - 1]
-              ys << y[n - 1] << y[n - 1]
-            end
-            GR.polyline(xs, ys)
-          end
-          if hasmarker(mask)
-            set_marker_style
-            GR.polymarker(x, y)
-          end
-
-        when :scatter
-          GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
-          GR.uselinespec(spec)
-          set_marker_style
-          if c
-            check_point_lengths(x, y, z, c)
-            color_indices(c).each_with_index do |index, i|
-              next if index.negative?
-
-              GR.setmarkercolorind(index)
-              GR.setmarkersize(z[i]) if z
-              GR.polymarker([x[i]], [y[i]])
-            end
-          else
-            GR.polymarker(x, y, z)
-          end
-
-        when :stem
-          check_point_lengths(x, y)
-          baseline = stem_baseline
-          GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
-          GR.uselinespec(spec)
-          set_marker_style
-          GR.setlinewidth(kvs[:linewidth] || 1)
-          x.to_a.zip(y.to_a).each do |xi, yi|
-            GR.polyline([xi, xi], [baseline, yi])
-            GR.polymarker([xi], [yi])
-          end
-          GR.setlinecolorind(1)
-          GR.polyline(kvs[:window][0..1], [baseline, baseline])
-
-        when :bar
-          (0...x.length).step(2) do |i|
-            GR.setfillcolorind(989)
-            GR.setfillintstyle(GR::INTSTYLE_SOLID)
-            GR.fillrect(x[i], x[i + 1], y[i], y[i + 1])
-            GR.setfillcolorind(1)
-            GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
-            GR.fillrect(x[i], x[i + 1], y[i], y[i + 1])
-          end
-
-        when :hist
-          horizontal = kvs[:horizontal]
-          edges, counts = horizontal ? [y, x] : [x, y]
-          baseline = kvs[:window][horizontal ? 0 : 2]
-          counts.each_with_index do |count, i|
-            bounds = [edges[i], edges[i + 1]]
-            height = [baseline, count]
-            rectangle = horizontal ? height + bounds : bounds + height
-            GR.setfillcolorind(989)
-            GR.setfillintstyle(GR::INTSTYLE_SOLID)
-            GR.fillrect(*rectangle)
-            GR.setfillcolorind(1)
-            GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
-            GR.fillrect(*rectangle)
-          end
-
-        when :polarhist
-          ymin, ymax = kvs[:window][2..3]
-          sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-          offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
-          angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
-          y.each_with_index do |count, i|
-            radius = (count - ymin) / (ymax - ymin).to_f
-            next unless radius.positive?
-
-            GR.setfillcolorind(989)
-            GR.setfillintstyle(GR::INTSTYLE_SOLID)
-            GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
-            GR.setfillcolorind(1)
-            GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
-            GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
-          end
-          draw_polar_axes(2)
-
-        when :polarheatmap, :nonuniformpolarheatmap
-          h, w = z.shape
-          color_range = heatmap_color_range(z)
-          z = z.reverse(1) if kvs[:xflip]
-          z = z.reverse(0) if kvs[:yflip]
-          colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range)) }
-          sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-          offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
-          angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
-          radii = y.map { |value| value / y.last.to_f }
-          if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
-            GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
-          else
-            GR.nonuniformpolarcellarray(angles, radii, w, h, colors)
-          end
-          draw_polar_axes
-          draw_polar_axes(2)
-          colorbar(0.025, range: color_range)
-
-        when :contour, :contourf
-          zmin, zmax = kvs[:zrange]
-          if scattered_grid_data?(x, y, z)
-            x, y, z = GR.gridit(x, y, z, 200, 200)
-            zmin, zmax = fix_minmax(*extrema(z))
-          end
-
-          # kvs[:zlim] is supposed to be Array or Range
-          if kvs.has_key?(:zlim)
-            zmin = kvs[:zlim].first if kvs[:zlim].first
-            zmax = kvs[:zlim].last if kvs[:zlim].last
-          end
-          GR.setprojectiontype(0)
-          GR.setspace(zmin, zmax, 0, 90)
-          levels = kvs[:levels] || 0
-          clabels = kvs[:clabels] || false
-          if levels.is_a? Integer
-            hmin, hmax = GR.adjustrange(zmin, zmax)
-            h = linspace(hmin, hmax, levels == 0 ? 21 : levels + 1)
-          else
-            h = levels
-          end
-          case kind
-          when :contour
-            GR._contour_(x, y, h, z, clabels ? 1 : 1000)
-          when :contourf
-            clines = kvs.has_key?(:clines) ? kvs[:clines] : true
-            GR._contourf_(x, y, h, z, if clines
-                                        clabels ? 1 : 0
-                                      else
-                                        -1
-                                      end)
-          end
-          colorbar(0, h.length)
-
-        when :hexbin
-          nbins = kvs[:nbins] || 40
-          cntmax = GR._hexbin_(x, y, nbins)
-          if cntmax > 0
-            kvs[:zrange] = [0, cntmax]
-            colorbar
-          end
-
-        when :heatmap, :nonuniformheatmap
-          h, w = z.shape
-          cmap = colormap
-          color_range = heatmap_color_range(z)
-          levels = kvs[:levels] || 256
-          levels = levels.length unless levels.is_a?(Integer)
-          raise ArgumentError, 'heatmap levels must not be empty' unless levels.positive?
-
-          data = z.flatten.to_a.map { |value| normalize_heatmap_color(value, color_range) }
-          if kind == :heatmap && !ENV['GR_SCALE_FACTOR'] && uniform_edges?(x) && uniform_edges?(y)
-            rgba = data.map { |v| to_rgba(v, cmap) }
-            GR.drawimage(x.first, x.last, y.first, y.last, w, h, rgba)
-          else
-            colors = data.map { |value| heatmap_color_index(value) }
-            GR.nonuniformcellarray(x, y, w, h, colors)
-          end
-          colorbar(0, levels, range: color_range)
-
-        when :wireframe
-          x, y, z = GR.gridit(x, y, z, 50, 50) if scattered_grid_data?(x, y, z)
-          GR.setfillcolorind(0)
-          GR._surface_(x, y, z, GR::OPTION_FILLED_MESH)
-          draw_axes(kind, 2)
-
-        when :surface
-          x, y, z = GR.gridit(x, y, z, 200, 200) if scattered_grid_data?(x, y, z)
-          if kvs[:accelerate] == false
-            GR._surface_(x, y, z, GR::OPTION_COLORED_MESH)
-          else
-            require 'gr3'
-            GR3.clear
-            GR3.surface(x, y, z, GR::OPTION_COLORED_MESH)
-          end
-          draw_axes(kind, 2)
-          colorbar(0.05)
-
-        when :volume
-          algorithm = kvs[:algorithm] || 0
-          w, h, ratio = GR.inqvpsize
-          GR.setpicturesizeforvolume((w * ratio).round, (h * ratio).round)
-          require 'gr3'
-          GR3.clear
-          lighting = GR3.getlightparameters
-          GR3.setlightparameters(0.8, 0.2, 0.1, 10.0)
-          begin
-            kvs[:crange] = GR3.volume(c, algorithm)
-          ensure
-            GR3.setlightparameters(*lighting)
-          end
-          draw_axes(kind, 2)
-          colorbar(0.05, range: kvs[:crange])
-
-        when :plot3
-          mask = GR.uselinespec(spec)
-          if hasline(mask)
-            GR.setlinewidth(kvs[:linewidth] || 1)
-            GR.polyline3d(x, y, z)
-          end
-          if hasmarker(mask)
-            set_marker_style
-            GR.polymarker3d(x, y, z)
-          end
-          draw_axes(kind, 2)
-
-        when :scatter3
-          GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
-          GR.uselinespec(spec)
-          set_marker_style
-          if c
-            check_point_lengths(x, y, z, c)
-            color_indices(c).each_with_index do |index, i|
-              next if index.negative?
-
-              GR.setmarkercolorind(index)
-              GR.polymarker3d([x[i]], [y[i]], [z[i]])
-            end
-          else
-            GR.polymarker3d(x, y, z)
-          end
-          draw_axes(kind, 2)
-
-        when :imshow
-          plot_img(z)
-
-        when :isosurface
-          plot_iso(z)
-
-        when :polar
-          mask = GR.uselinespec(spec)
-          plot_polar(x, y, mask)
-          draw_polar_axes(2)
-
-        when :trisurf
-          GR.trisurface(x, y, z)
-          draw_axes(kind, 2)
-          colorbar(0.05)
-
-        when :tricont
-          zmin, zmax = kvs[:zrange]
-          levels = linspace(zmin, zmax, 20)
-          GR.tricontour(x, y, z, levels)
-          colorbar
-
-        when :shade
-          xform = kvs[:xform] || 5
-          if [x, y].any? { |values| values.respond_to?(:isnan) ? values.isnan.any? : values.any? { |v| v.is_a?(Float) && v.nan? } }
-            GR.shadelines(x, y, xform: xform)
-          else
-            GR.shadepoints(x, y, xform: xform)
-          end
+        with_gr_state do
+          GR.settransparency(kvs[:alpha]) if kvs.has_key?(:alpha)
+          draw_series(kind, x, y, z, c, spec)
         end
-
-        GR.restorestate
       end
 
       draw_legend if %i[line step stairs scatter stem].include?(kind) && kvs[:labels] && !kvs[:labels].empty?
@@ -1297,6 +989,325 @@ module GR
     end
 
     private
+
+    def draw_series(kind, x, y, z, c, spec)
+      case kind
+
+      when :line
+        mask = GR.uselinespec(spec)
+        if hasline(mask)
+          linewidth = kvs[:linewidth] || 1
+          GR.setlinewidth(linewidth)
+          if c
+            check_point_lengths(x, y, c)
+            colors = color_indices(c).map do |index|
+              GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
+            end
+            width = (100 * linewidth).round
+            GR.gdp(x, y, GR::GDP_DRAW_LINES, colors.flat_map { |color| [width, color] })
+          else
+            GR.polyline(x, y)
+          end
+        end
+        if hasmarker(mask)
+          set_marker_style
+          GR.polymarker(x, y)
+        end
+
+      when :step, :stairs
+        mask = GR.uselinespec(spec)
+        if hasline(mask)
+          GR.setlinewidth(kvs[:linewidth] || 1)
+          where = kvs[:where] || 'mid'
+          n = x.length
+          xs = [x[0]]
+          case where
+          when 'pre'
+            ys = [y[0]]
+            (n - 1).times do |i|
+              xs << x[i]     << x[i + 1]
+              ys << y[i + 1] << y[i + 1]
+            end
+          when 'post'
+            ys = [y[0]]
+            (n - 1).times do |i|
+              xs << x[i + 1] << x[i + 1]
+              ys << y[i]     << y[i + 1]
+            end
+          else
+            ys = []
+            (n - 1).times do |i|
+              xs << 0.5 * (x[i] + x[i + 1]) << 0.5 * (x[i] + x[i + 1])
+              ys << y[i] << y[i]
+            end
+            xs << x[n - 1]
+            ys << y[n - 1] << y[n - 1]
+          end
+          GR.polyline(xs, ys)
+        end
+        if hasmarker(mask)
+          set_marker_style
+          GR.polymarker(x, y)
+        end
+
+      when :scatter
+        GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
+        GR.uselinespec(spec)
+        set_marker_style
+        if c
+          check_point_lengths(x, y, z, c)
+          color_indices(c).each_with_index do |index, i|
+            next if index.negative?
+
+            GR.setmarkercolorind(index)
+            GR.setmarkersize(z[i]) if z
+            GR.polymarker([x[i]], [y[i]])
+          end
+        else
+          GR.polymarker(x, y, z)
+        end
+
+      when :stem
+        check_point_lengths(x, y)
+        baseline = stem_baseline
+        GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
+        GR.uselinespec(spec)
+        set_marker_style
+        GR.setlinewidth(kvs[:linewidth] || 1)
+        x.to_a.zip(y.to_a).each do |xi, yi|
+          GR.polyline([xi, xi], [baseline, yi])
+          GR.polymarker([xi], [yi])
+        end
+        GR.setlinecolorind(1)
+        GR.polyline(kvs[:window][0..1], [baseline, baseline])
+
+      when :bar
+        (0...x.length).step(2) do |i|
+          GR.setfillcolorind(989)
+          GR.setfillintstyle(GR::INTSTYLE_SOLID)
+          GR.fillrect(x[i], x[i + 1], y[i], y[i + 1])
+          GR.setfillcolorind(1)
+          GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
+          GR.fillrect(x[i], x[i + 1], y[i], y[i + 1])
+        end
+
+      when :hist
+        horizontal = kvs[:horizontal]
+        edges, counts = horizontal ? [y, x] : [x, y]
+        baseline = kvs[:window][horizontal ? 0 : 2]
+        counts.each_with_index do |count, i|
+          bounds = [edges[i], edges[i + 1]]
+          height = [baseline, count]
+          rectangle = horizontal ? height + bounds : bounds + height
+          GR.setfillcolorind(989)
+          GR.setfillintstyle(GR::INTSTYLE_SOLID)
+          GR.fillrect(*rectangle)
+          GR.setfillcolorind(1)
+          GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
+          GR.fillrect(*rectangle)
+        end
+
+      when :polarhist
+        ymin, ymax = kvs[:window][2..3]
+        sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
+        offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
+        angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+        y.each_with_index do |count, i|
+          radius = (count - ymin) / (ymax - ymin).to_f
+          next unless radius.positive?
+
+          GR.setfillcolorind(989)
+          GR.setfillintstyle(GR::INTSTYLE_SOLID)
+          GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
+          GR.setfillcolorind(1)
+          GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
+          GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
+        end
+        draw_polar_axes(2)
+
+      when :polarheatmap, :nonuniformpolarheatmap
+        h, w = z.shape
+        color_range = heatmap_color_range(z)
+        z = z.reverse(1) if kvs[:xflip]
+        z = z.reverse(0) if kvs[:yflip]
+        colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range)) }
+        sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
+        offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
+        angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+        radii = y.map { |value| value / y.last.to_f }
+        if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
+          GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
+        else
+          GR.nonuniformpolarcellarray(angles, radii, w, h, colors)
+        end
+        draw_polar_axes
+        draw_polar_axes(2)
+        colorbar(0.025, range: color_range)
+
+      when :contour, :contourf
+        zmin, zmax = kvs[:zrange]
+        if scattered_grid_data?(x, y, z)
+          x, y, z = GR.gridit(x, y, z, 200, 200)
+          zmin, zmax = fix_minmax(*extrema(z))
+        end
+
+        # kvs[:zlim] is supposed to be Array or Range
+        if kvs.has_key?(:zlim)
+          zmin = kvs[:zlim].first if kvs[:zlim].first
+          zmax = kvs[:zlim].last if kvs[:zlim].last
+        end
+        GR.setprojectiontype(0)
+        GR.setspace(zmin, zmax, 0, 90)
+        levels = kvs[:levels] || 0
+        clabels = kvs[:clabels] || false
+        if levels.is_a? Integer
+          hmin, hmax = GR.adjustrange(zmin, zmax)
+          h = linspace(hmin, hmax, levels == 0 ? 21 : levels + 1)
+        else
+          h = levels
+        end
+        case kind
+        when :contour
+          GR._contour_(x, y, h, z, clabels ? 1 : 1000)
+        when :contourf
+          clines = kvs.has_key?(:clines) ? kvs[:clines] : true
+          GR._contourf_(x, y, h, z, if clines
+                                      clabels ? 1 : 0
+                                    else
+                                      -1
+                                    end)
+        end
+        colorbar(0, h.length)
+
+      when :hexbin
+        nbins = kvs[:nbins] || 40
+        cntmax = GR._hexbin_(x, y, nbins)
+        if cntmax > 0
+          kvs[:zrange] = [0, cntmax]
+          colorbar
+        end
+
+      when :heatmap, :nonuniformheatmap
+        h, w = z.shape
+        cmap = colormap
+        color_range = heatmap_color_range(z)
+        levels = kvs[:levels] || 256
+        levels = levels.length unless levels.is_a?(Integer)
+        raise ArgumentError, 'heatmap levels must not be empty' unless levels.positive?
+
+        data = z.flatten.to_a.map { |value| normalize_heatmap_color(value, color_range) }
+        if kind == :heatmap && !ENV['GR_SCALE_FACTOR'] && uniform_edges?(x) && uniform_edges?(y)
+          rgba = data.map { |v| to_rgba(v, cmap) }
+          GR.drawimage(x.first, x.last, y.first, y.last, w, h, rgba)
+        else
+          colors = data.map { |value| heatmap_color_index(value) }
+          GR.nonuniformcellarray(x, y, w, h, colors)
+        end
+        colorbar(0, levels, range: color_range)
+
+      when :wireframe
+        x, y, z = GR.gridit(x, y, z, 50, 50) if scattered_grid_data?(x, y, z)
+        GR.setfillcolorind(0)
+        GR._surface_(x, y, z, GR::OPTION_FILLED_MESH)
+        draw_axes(kind, 2)
+
+      when :surface
+        x, y, z = GR.gridit(x, y, z, 200, 200) if scattered_grid_data?(x, y, z)
+        if kvs[:accelerate] == false
+          GR._surface_(x, y, z, GR::OPTION_COLORED_MESH)
+        else
+          require 'gr3'
+          GR3.clear
+          GR3.surface(x, y, z, GR::OPTION_COLORED_MESH)
+        end
+        draw_axes(kind, 2)
+        colorbar(0.05)
+
+      when :volume
+        algorithm = kvs[:algorithm] || 0
+        w, h, ratio = GR.inqvpsize
+        GR.setpicturesizeforvolume((w * ratio).round, (h * ratio).round)
+        require 'gr3'
+        GR3.clear
+        lighting = GR3.getlightparameters
+        GR3.setlightparameters(0.8, 0.2, 0.1, 10.0)
+        begin
+          kvs[:crange] = GR3.volume(c, algorithm)
+        ensure
+          GR3.setlightparameters(*lighting)
+        end
+        draw_axes(kind, 2)
+        colorbar(0.05, range: kvs[:crange])
+
+      when :plot3
+        mask = GR.uselinespec(spec)
+        if hasline(mask)
+          GR.setlinewidth(kvs[:linewidth] || 1)
+          GR.polyline3d(x, y, z)
+        end
+        if hasmarker(mask)
+          set_marker_style
+          GR.polymarker3d(x, y, z)
+        end
+        draw_axes(kind, 2)
+
+      when :scatter3
+        GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
+        GR.uselinespec(spec)
+        set_marker_style
+        if c
+          check_point_lengths(x, y, z, c)
+          color_indices(c).each_with_index do |index, i|
+            next if index.negative?
+
+            GR.setmarkercolorind(index)
+            GR.polymarker3d([x[i]], [y[i]], [z[i]])
+          end
+        else
+          GR.polymarker3d(x, y, z)
+        end
+        draw_axes(kind, 2)
+
+      when :imshow
+        plot_img(z)
+
+      when :isosurface
+        plot_iso(z)
+
+      when :polar
+        mask = GR.uselinespec(spec)
+        plot_polar(x, y, mask)
+        draw_polar_axes(2)
+
+      when :trisurf
+        GR.trisurface(x, y, z)
+        draw_axes(kind, 2)
+        colorbar(0.05)
+
+      when :tricont
+        zmin, zmax = kvs[:zrange]
+        levels = linspace(zmin, zmax, 20)
+        GR.tricontour(x, y, z, levels)
+        colorbar
+
+      when :shade
+        xform = kvs[:xform] || 5
+        if [x, y].any? { |values| values.respond_to?(:isnan) ? values.isnan.any? : values.any? { |v| v.is_a?(Float) && v.nan? } }
+          GR.shadelines(x, y, xform: xform)
+        else
+          GR.shadepoints(x, y, xform: xform)
+        end
+      end
+    end
+
+    def with_gr_state
+      GR.savestate
+      begin
+        yield
+      ensure
+        GR.restorestate
+      end
+    end
 
     def stem_baseline
       baseline = kvs[:baseline] || (kvs[:ylog] ? 1 : 0)
