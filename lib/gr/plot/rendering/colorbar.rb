@@ -7,8 +7,9 @@ module GR
         include Coordinates
         include Drawing
 
-        def initialize(options)
+        def initialize(options, viewport)
           @kvs = options
+          @viewport = viewport
         end
 
         def draw_for(kind, data)
@@ -24,7 +25,7 @@ module GR
 
         def draw(off = 0, colors = 256, range: kvs[:zrange])
           with_gr_state do
-            viewport = kvs[:viewport]
+            viewport = @viewport.inner
             log = kvs[:scale] & GR::OPTION_Z_LOG != 0
             zmin, zmax = axis_range(*range, nil, positive: log)
             options = log ? GR::OPTION_Y_LOG : 0

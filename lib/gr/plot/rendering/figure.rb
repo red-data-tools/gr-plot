@@ -14,7 +14,7 @@ module GR
           plots.each do |plot|
             plot.validate
             GR.clearws if plot.kvs[:clear]
-            plot.draw
+            plot.draw(Workstation.new(plot.kvs))
             GR.updatews if plot.kvs[:update]
           end
         end

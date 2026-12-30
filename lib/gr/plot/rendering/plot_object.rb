@@ -8,20 +8,19 @@ module GR
 
         attr_reader :kind, :kvs, :geometries, :axes, :viewport, :legend
 
-        def_delegator :viewport, :apply, :set_viewport
         def_delegator :legend, :draw, :draw_legend
         def_delegator :colorbar_component, :draw, :colorbar
         def_delegators :axes, :set_window, :apply_window, :draw_axes, :draw_polar_axes
 
-        def initialize(kind:, geometries:, options:, scheme: 0)
+        def initialize(kind:, geometries:, options: {}, scheme: 0)
           @kind = kind
           @geometries = geometries
           @kvs = options
           @style = Style.new(options, scheme)
-          @axes = Axes.new(geometries, options)
-          @legend = Legend.new(geometries, options)
-          @viewport = Viewport.new(options, Workstation.new(options), legend)
-          @colorbar_component = Colorbar.new(options)
+          @viewport = Viewport.new(options)
+          @axes = Axes.new(geometries, options, viewport)
+          @legend = Legend.new(geometries, options, viewport)
+          @colorbar_component = Colorbar.new(options, viewport)
         end
 
         def validate
@@ -30,9 +29,15 @@ module GR
           geometries.each(&:validate)
         end
 
-        def draw
+        def set_viewport(kind, subplot, workstation = Workstation.new(kvs))
+          has_colorbar = COLORBAR_KINDS.include?(kind) ||
+                         geometries.any? { |geometry| COLORBAR_KINDS.include?(geometry.kind) }
+          viewport.apply(kind, subplot, workstation, legend, colorbar: has_colorbar)
+        end
+
+        def draw(workstation)
           style.apply
-          viewport.apply(kind, kvs[:subplot])
+          set_viewport(kind, kvs.fetch(:subplot, [0, 1, 0, 1]), workstation)
           axes.prepare(kind)
           axes.draw_background(kind)
           style.apply_colormap

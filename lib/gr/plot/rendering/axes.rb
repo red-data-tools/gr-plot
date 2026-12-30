@@ -7,9 +7,10 @@ module GR
         include Coordinates
         include Drawing
 
-        def initialize(geometries, options)
+        def initialize(geometries, options, viewport)
           @geometries = geometries
           @kvs = options
+          @viewport = viewport
         end
 
         def prepare(kind)
@@ -99,8 +100,8 @@ module GR
         def draw_axes(kind, pass = 1)
           return if kvs[:ax]
 
-          viewport = kvs[:viewport]
-          vp = kvs[:vp]
+          viewport = @viewport.inner
+          vp = @viewport.outer
           xtick, xorg, majorx = kvs[:xaxis]
           ytick, yorg, majory = kvs[:yaxis]
           drawgrid = kvs.has_key?(:grid) ? kvs[:grid] : true
@@ -201,8 +202,8 @@ module GR
         def draw_polar_axes(pass = 1)
           return if kvs[:ax]
 
-          viewport = kvs[:viewport]
-          vp = kvs[:vp]
+          viewport = @viewport.inner
+          vp = @viewport.outer
           diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
           charheight = [0.018 * diag, 0.012].max
 

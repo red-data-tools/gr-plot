@@ -20,6 +20,18 @@ gem install gr-plot
 * [doc](https://red-data-tools.github.io/gr-plot/)
 
 
+## Architecture
+
+Following GR.jl's `jlgr` and GRUtils, the public `GR` plotting methods normalize
+arguments and manage the current figure. They build a `GR::Plot::Rendering::Figure`
+for display or export. The figure manages the GR workstation and draws each
+`PlotObject` in order.
+
+Each `PlotObject` composes a viewport, axes, geometries, legend, and colorbar.
+A geometry owns one series and draws it using the panel's coordinates and
+styles. It can return color limits for the panel's colorbar. The renderer
+can also draw explicit figures loaded through `gr/plot/rendering`.
+
 ## Contributing
 
 * Pull requests are welcome.

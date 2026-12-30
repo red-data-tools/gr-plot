@@ -4,15 +4,19 @@ module GR
   class Plot
     module Rendering
       class Viewport
-        attr_reader :inner, :outer
-
-        def initialize(options, workstation, legend)
+        def initialize(options)
           @kvs = options
-          @workstation = workstation
-          @legend = legend
         end
 
-        def apply(kind, subplot)
+        def inner
+          kvs[:viewport]
+        end
+
+        def outer
+          kvs[:vp]
+        end
+
+        def apply(kind, subplot, workstation, legend, colorbar:)
           workstation.apply
           vp = workstation.subplot_bounds(subplot)
 
@@ -27,7 +31,7 @@ module GR
           end
 
           left_margin = kvs.has_key?(:ylabel) ? 0.05 : 0
-          right_margin = if COLORBAR_KINDS.include?(kind)
+          right_margin = if colorbar
                            (vp2 - vp1) * 0.1
                          else
                            0
@@ -63,8 +67,8 @@ module GR
           viewport = kvs[:viewport] if kvs[:ax] && kvs[:window] && kvs[:viewport]
           GR.setviewport(*viewport)
 
-          @inner = kvs[:viewport] = viewport
-          @outer = kvs[:vp] = vp
+          kvs[:viewport] = viewport
+          kvs[:vp] = vp
           kvs[:ratio] = workstation.ratio
 
           return unless kvs[:backgroundcolor]
@@ -80,7 +84,7 @@ module GR
 
         private
 
-        attr_reader :kvs, :workstation, :legend
+        attr_reader :kvs
       end
     end
   end

@@ -6,9 +6,10 @@ module GR
       class Legend
         include Drawing
 
-        def initialize(geometries, options)
+        def initialize(geometries, options, viewport)
           @geometries = geometries
           @kvs = options
+          @viewport = viewport
         end
 
         def visible?(kind)
@@ -21,7 +22,7 @@ module GR
 
         def draw
           w, h = dimensions
-          viewport = kvs[:viewport]
+          viewport = @viewport.inner
           location = kvs[:location] || 1
           GR.savestate
           GR.selntran 0

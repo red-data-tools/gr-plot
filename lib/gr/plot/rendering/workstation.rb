@@ -47,7 +47,7 @@ module GR
           end
 
           dpi = @options[:dpi] || (width / mwidth * 0.0254).round
-          size = @options[:size]
+          size = @options.fetch(:size, [600, 450])
           dpi > 200 ? size.map { |dimension| dimension * dpi / 100.0 } : size
         end
       end
