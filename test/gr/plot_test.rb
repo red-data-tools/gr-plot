@@ -38,6 +38,14 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [[1, 2, 3], [10, 20, 30], { spec: 'r' }], series
   end
 
+  def test_heatmap_draws_a_colorbar
+    assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
+  end
+
+  def test_log_heatmap_draws_a_colorbar
+    assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]], zlog: true) }
+  end
+
   def test_version_is_loaded_by_plot_require
     assert_match(/\A\d+\.\d+\.\d+\z/, GR::Plot::VERSION)
   end
