@@ -208,6 +208,19 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_panzoom_preserves_3d_and_color_ranges
+    x = [1, 2, 3]
+    y = [2, 3, 4]
+    z = [3, 5, 7]
+    GR.plot3(x, y, z)
+
+    plot = GR.plot3(x, y, z, panzoom: [0, 0, 0.5])
+
+    assert_equal [3, 7], plot.kvs[:zrange]
+    assert_equal [3, 7], plot.kvs[:crange]
+    assert_equal [1.5, 2.5, 2.5, 3.5], plot.kvs[:window].map { |value| value.round(6) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

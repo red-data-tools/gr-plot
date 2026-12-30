@@ -348,12 +348,11 @@ module GR
       end
       kvs[:scale] = scale
 
-      if kvs.has_key?(:panzoom)
+      minmax(kind)
+      if kvs[:panzoom]
         xmin, xmax, ymin, ymax = GR.panzoom(*kvs[:panzoom])
         kvs[:xrange] = [xmin, xmax]
         kvs[:yrange] = [ymin, ymax]
-      else
-        minmax(kind)
       end
 
       major_count = if %i[wireframe surface plot3 scatter3 polar polarhist
