@@ -331,6 +331,15 @@ class PlotTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { GR.volume(voxels, algorithm: 3) }
   end
 
+  def test_stem_window_contains_the_baseline
+    plot = nil
+    calls = capture_gr_calls(:polyline) { plot = GR.stem([3, 5], baseline: 2) }
+
+    assert_equal [2, 5], plot.kvs[:yrange]
+    assert_equal [[2, 3], [2, 5], [2, 2]], calls.map(&:last)
+    assert_equal [1, 5], GR.stem([3, 5], ylog: true).kvs[:yrange]
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

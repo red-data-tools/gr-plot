@@ -985,16 +985,18 @@ module GR
           end
 
         when :stem
+          check_point_lengths(x, y)
+          baseline = stem_baseline
           GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
           GR.uselinespec(spec)
-          x = x.to_a if narray?(x)
-          y = y.to_a if narray?(y)
-          x.zip(y).each do |xi, yi|
-            GR.polyline([xi, xi], [0, yi])
+          set_marker_style
+          GR.setlinewidth(kvs[:linewidth] || 1)
+          x.to_a.zip(y.to_a).each do |xi, yi|
+            GR.polyline([xi, xi], [baseline, yi])
             GR.polymarker([xi], [yi])
           end
           GR.setlinecolorind(1)
-          GR.polyline(kvs[:window][0..1], [0, 0])
+          GR.polyline(kvs[:window][0..1], [baseline, baseline])
 
         when :bar
           (0...x.length).step(2) do |i|
@@ -1296,6 +1298,15 @@ module GR
 
     private
 
+    def stem_baseline
+      baseline = kvs[:baseline] || (kvs[:ylog] ? 1 : 0)
+      unless baseline.finite? && (!kvs[:ylog] || baseline.positive?)
+        raise ArgumentError, 'stem baseline must be finite and positive on a logarithmic axis'
+      end
+
+      baseline
+    end
+
     def set_marker_style
       GR.setmarkersize(kvs[:markersize] || 1)
       GR.setborderwidth(kvs[:borderwidth] || 1)
@@ -1528,6 +1539,11 @@ module GR
           cmin = [c0, cmin].min
           cmax = [c1, cmax].max
         end
+      end
+      if kind == :stem
+        baseline = stem_baseline
+        ymin = [ymin, baseline].min
+        ymax = [ymax, baseline].max
       end
       xmin, xmax = axis_range(xmin, xmax, kvs[:xlim], positive: scale & GR::OPTION_X_LOG != 0)
       ymin, ymax = axis_range(ymin, ymax, kvs[:ylim], positive: scale & GR::OPTION_Y_LOG != 0)
