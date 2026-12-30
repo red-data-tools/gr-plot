@@ -28,5 +28,5 @@ jobs:
             actual = ENV.fetch("GITHUB_REF_NAME")
             abort "Expected tag #{expected}, got #{actual}" unless actual == expected
           '
-          test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$GITHUB_SHA"
+          test "$(git rev-parse "refs/tags/$GITHUB_REF_NAME^{commit}")" = "$(git rev-parse HEAD)"
       - uses: rubygems/release-gem@v1
