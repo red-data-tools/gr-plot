@@ -1415,8 +1415,9 @@ module GR
 
     def fix_minmax(a, b)
       if a == b
-        a -= a != 0 ? 0.1 * a : 0.1
-        b += b != 0 ? 0.1 * b : 0.1
+        padding = a.zero? ? 0.1 : a.abs * 0.1
+        a -= padding
+        b += padding
       end
       [a, b]
     end

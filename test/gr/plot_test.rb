@@ -38,6 +38,13 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [[1, 2, 3], [10, 20, 30], { spec: 'r' }], series
   end
 
+  def test_plot_expands_constant_negative_data
+    plot = GR.plot([-2, -2])
+
+    assert_equal [-2.2, -1.8], plot.kvs[:yrange]
+    assert_operator plot.kvs[:window][2], :<, plot.kvs[:window][3]
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
