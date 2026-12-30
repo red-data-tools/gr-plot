@@ -546,12 +546,16 @@ module GR
                  end
                end
           GR.axeslbl(xtick, ytick, xorg[0], yorg[0], majorx, majory, ticksize, fx, fy)
-        else
+        elsif axis_objects_supported?
           x_axis = GR.axis('X', tick: xtick, org: xorg[0], major_count: majorx, tick_size: ticksize)
           y_axis = GR.axis('Y', tick: ytick, org: yorg[0], major_count: majory, tick_size: ticksize)
           options = GR::AXES_SIMPLE_AXES | GR::AXES_TWIN_AXES
           options |= GR::AXES_WITH_GRID if drawgrid
           GR.drawaxes(x_axis, y_axis, options)
+        else
+          GR.grid(xtick, ytick, xorg[0], yorg[0], majorx, majory) if drawgrid
+          GR.axes(xtick, ytick, xorg[0], yorg[0], majorx, majory, ticksize)
+          GR.axes(xtick, ytick, xorg[1], yorg[1], -majorx.abs, -majory.abs, -ticksize)
         end
       end
 
@@ -797,11 +801,11 @@ module GR
         charheight = [0.016 * diag, 0.012].max
         GR.setcharheight(charheight)
         ztick = log ? 2 : auto_tick(zmin, zmax)
-        y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
-        if GR.method(:drawaxis).arity == 1
+        if axis_objects_supported?
+          y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
           GR.drawaxis(y_axis)
         else
-          GR.drawaxis('Y', y_axis)
+          GR.axes(0, ztick, 1, zmin, 0, 1, 0.005)
         end
       end
     end
@@ -1286,6 +1290,11 @@ module GR
           GR.shadepoints(x, y, xform: xform)
         end
       end
+    end
+
+    def axis_objects_supported?
+      # The older Ruby wrapper uses the previous native axis struct ABI.
+      GR.respond_to?(:drawaxis) && GR.method(:drawaxis).arity == 1
     end
 
     def with_gr_state
