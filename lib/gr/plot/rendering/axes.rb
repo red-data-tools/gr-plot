@@ -222,7 +222,6 @@ module GR
           n = ((rmax - rmin) / tick).truncate
           if n <= 4
             tick /= 2.0
-            n *= 2
           end
 
           first_tick = (rmin / tick).ceil

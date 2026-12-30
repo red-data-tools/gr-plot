@@ -259,7 +259,8 @@ class PlotTest < Test::Unit::TestCase
 
     assert_equal [3, 7], plot.kvs[:zrange]
     assert_equal [3, 7], plot.kvs[:crange]
-    assert_equal [1.5, 2.5, 2.5, 3.5], plot.kvs[:window].map { |value| value.round(6) }
+    window = plot.kvs[:window].map { |value| value.round(6) }
+    assert_equal [1.5, 2.5, 2.5, 3.5], window
   end
 
   def test_background_is_limited_to_its_subplot_on_a_rectangular_workstation

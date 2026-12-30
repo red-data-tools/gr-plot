@@ -49,7 +49,7 @@ class PlotHistogramTest < Test::Unit::TestCase
     end
 
     assert_equal 4, calls.length
-    assert calls.all? { |coordinates| coordinates[2..3].all?(&:positive?) }
+    assert(calls.all? { |coordinates| coordinates[2..3].all?(&:positive?) })
   end
 
   def test_polar_histogram_draws_every_bin_with_the_requested_angle_direction
