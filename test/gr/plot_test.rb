@@ -221,6 +221,17 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [1.5, 2.5, 2.5, 3.5], plot.kvs[:window].map { |value| value.round(6) }
   end
 
+  def test_background_is_limited_to_its_subplot_on_a_rectangular_workstation
+    [[800, 400], [400, 800]].each do |size|
+      plot = nil
+      calls = capture_gr_calls(:fillrect) do
+        plot = GR.plot([1, 2], GR.subplot(2, 2, 2, size: size, backgroundcolor: 4))
+      end
+
+      assert_equal [plot.kvs[:vp]], calls
+    end
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

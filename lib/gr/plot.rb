@@ -325,13 +325,7 @@ module GR
       GR.selntran(0)
       GR.setfillintstyle(GR::INTSTYLE_SOLID)
       GR.setfillcolorind(kvs[:backgroundcolor])
-      if w > h
-        GR.fillrect(subplot[0], subplot[1],
-                    ratio * subplot[2], ratio * subplot[3])
-      else
-        GR.fillrect(ratio * subplot[0], ratio * subplot[1],
-                    subplot[2], subplot[3])
-      end
+      GR.fillrect(*vp)
       GR.selntran(1)
       GR.restorestate
     end
