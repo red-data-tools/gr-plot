@@ -1345,10 +1345,9 @@ module GR
     end
 
     def plot_args(args)
-      # FIXME
-      args = [args] unless args.all? do |i|
-                             i.is_a?(Array) && (i[0].is_a?(Array) || narray?(i[0]))
-                           end
+      args = [args] unless args.all? do |series|
+        series.is_a?(Array) && (narray?(series.first) || (!series.first.nil? && series.first.respond_to?(:to_a)))
+      end
       args.map do |xyzc|
         xyzc = xyzc.dup
         spec = nil
@@ -1362,9 +1361,11 @@ module GR
         x, y, z, c = xyzc.map { |i| plot_arg(i) }
         if xyzc.size == 1 && y.nil?
           y = x
+          raise ArgumentError, 'expected a sequence of plot values' unless y.respond_to?(:length)
+
           x = linspace(1, y.length, y.length)
         elsif y.respond_to?(:call)
-          y = x.map { |i| y.call(i) }
+          y = plot_arg(x.to_a.map { |value| y.call(value) })
         end
         [x, y, z, c, spec]
       end
@@ -1372,7 +1373,7 @@ module GR
 
     def plot_arg(arg)
       if arg.is_a?(Array)
-        arg.map { |value| value.nil? ? Float::NAN : value }
+        arg.include?(nil) ? arg.map { |value| value.nil? ? Float::NAN : value } : arg
       elsif narray?(arg) || arg.nil? || arg.respond_to?(:call)
         arg
       elsif arg.respond_to?(:to_a)
@@ -1956,6 +1957,10 @@ module GR
         else
           x, y, z = values
           z = plot_matrix(z) if rectangular_rows?(z)
+        end
+
+        if z.respond_to?(:call)
+          z = plot_matrix(y.to_a.map { |yi| x.to_a.map { |xi| z.call(xi, yi) } })
         end
 
         if narray?(z) && z.ndim == 2

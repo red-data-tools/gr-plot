@@ -348,6 +348,20 @@ class PlotTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { GR.subplot(2, 2, []) }
   end
 
+  def test_grouped_ranges_and_integer_narrays_keep_callable_y_values
+    plot = GR.plot([1..3, ->(x) { x / 2.0 }], [Numo::Int32[2, 4], ->(x) { x / 3.0 }])
+
+    assert_equal [1, 2, 3], plot.args.first[0]
+    assert_equal [0.5, 1.0, 1.5], plot.args.first[1]
+    assert_equal [2.0 / 3, 4.0 / 3], plot.args.last[1]
+  end
+
+  def test_contour_accepts_a_callable_on_a_grid
+    plot = GR.contour([1, 2, 3], [2, 4], ->(x, y) { x + y })
+
+    assert_equal [[3.0, 4.0, 5.0], [5.0, 6.0, 7.0]], plot.args.first[2].to_a
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
