@@ -1049,14 +1049,9 @@ module GR
 
         when :contour, :contourf
           zmin, zmax = kvs[:zrange]
-          if narray?(z) && z.ndim == 2
-            a, b = z.shape
-            x = (1..b).to_a
-            y = (1..a).to_a
-            zmin, zmax = z.minmax
-          elsif equal_length(x, y, z)
+          if scattered_grid_data?(x, y, z)
             x, y, z = GR.gridit(x, y, z, 200, 200)
-            zmin, zmax = z.compact.minmax # compact : removed nil
+            zmin, zmax = fix_minmax(*extrema(z))
           end
 
           # kvs[:zlim] is supposed to be Array or Range
@@ -1122,25 +1117,13 @@ module GR
           colorbar(0, levels)
 
         when :wireframe
-          if narray?(z) && z.ndim == 2
-            a, b = z.shape
-            x = (1..b).to_a
-            y = (1..a).to_a
-          elsif equal_length(x, y, z)
-            x, y, z = GR.gridit(x, y, z, 50, 50)
-          end
+          x, y, z = GR.gridit(x, y, z, 50, 50) if scattered_grid_data?(x, y, z)
           GR.setfillcolorind(0)
           GR._surface_(x, y, z, GR::OPTION_FILLED_MESH)
           draw_axes(kind, 2)
 
         when :surface
-          if narray?(z) && z.ndim == 2
-            a, b = z.shape
-            x = (1..b).to_a
-            y = (1..a).to_a
-          elsif equal_length(x, y, z)
-            x, y, z = GR.gridit(x, y, z, 200, 200)
-          end
+          x, y, z = GR.gridit(x, y, z, 200, 200) if scattered_grid_data?(x, y, z)
           if kvs[:accelerate] == false
             GR._surface_(x, y, z, GR::OPTION_COLORED_MESH)
           else
@@ -1548,8 +1531,8 @@ module GR
       [w, h]
     end
 
-    def equal_length(*args)
-      GRCommons::GRCommonUtils.equal_length(*args)
+    def scattered_grid_data?(x, y, z)
+      (!narray?(z) || z.ndim == 1) && x.length == z.length && y.length == z.length
     end
 
     def narray?(data)
@@ -1681,13 +1664,13 @@ module GR
     alias _contour_ contour
     # (Plot) Draw a contour plot.
     def contour(*args)
-      create_plot(:contour, *format_xyzc(*args))
+      create_plot(:contour, *format_xyzc(false, *args))
     end
 
     alias _contourf_ contourf
     # (Plot) Draw a filled contour plot.
     def contourf(*args)
-      create_plot(:contourf, *format_xyzc(*args))
+      create_plot(:contourf, *format_xyzc(false, *args))
     end
 
     alias _hexbin_ hexbin
@@ -1698,18 +1681,18 @@ module GR
 
     # (Plot) Draw a triangular contour plot.
     def tricont(*args)
-      create_plot(:tricont, *format_xyzc(*args))
+      create_plot(:tricont, *format_xyzc(true, *args))
     end
 
     # (Plot) Draw a three-dimensional wireframe plot.
     def wireframe(*args)
-      create_plot(:wireframe, *format_xyzc(*args))
+      create_plot(:wireframe, *format_xyzc(false, *args))
     end
 
     # (Plot) Draw a three-dimensional surface plot.
     alias _surface_ surface
     def surface(*args)
-      create_plot(:surface, *format_xyzc(*args))
+      create_plot(:surface, *format_xyzc(false, *args))
     end
 
     # (Plot)
@@ -1719,7 +1702,7 @@ module GR
 
     # (Plot) Draw a triangular surface plot.
     def trisurf(*args)
-      create_plot(:trisurf, *format_xyzc(*args))
+      create_plot(:trisurf, *format_xyzc(true, *args))
     end
 
     # (Plot) Draw one or more three-dimensional line plots.
@@ -1845,33 +1828,62 @@ module GR
       plt
     end
 
-    def format_xyzc(*args)
-      kv = if args[-1].is_a? Hash
-             args.pop
-           else
-             {}
-           end
-
-      args = [args] unless args.all? do |i|
-                             i.is_a?(Array) && (i[0].is_a?(Array) || narray?(i[0]))
-                           end
-      args.map! do |xyzc|
-        if xyzc.size == 1
-          if xyzc[0].is_a? Array
-            z = Numo::DFloat.cast(xyzc[0])
-          elsif narray?(xyzc[0])
-            z = xyzc[0]
-          end
-          xsize, ysize = z.shape
-          x = (1..ysize).to_a * xsize
-          y = (1..xsize).map { |i| Array.new(ysize, i) }.flatten
-          [x, y, z]
-        else
-
-          xyzc
-        end
+    def format_xyzc(triangular, *args)
+      kv = args.last.is_a?(Hash) ? args.pop : {}
+      first = args.first
+      if args.length == 1 && (narray?(first) || rectangular_rows?(first))
+        series = [args]
+      elsif args.all? { |arg| arg.is_a?(Array) && (arg.first.is_a?(Array) || narray?(arg.first)) }
+        series = args
+      else
+        series = [args]
       end
-      [*args, kv]
+
+      series = series.map do |values|
+        if values.length == 1
+          z = plot_matrix(values.first)
+          height, width = z.shape
+          x = (1..width).to_a
+          y = (1..height).to_a
+        else
+          x, y, z = values
+          z = plot_matrix(z) if rectangular_rows?(z)
+        end
+
+        if narray?(z) && z.ndim == 2
+          unless z.shape == [y.length, x.length]
+            raise ArgumentError, 'grid shape must match the y and x coordinate lengths'
+          end
+          if triangular
+            x, y = [x.to_a * y.length, y.to_a.flat_map { |value| Array.new(x.length, value) }]
+            z = z.flatten
+          end
+        elsif !x || !y || !z ||
+              (triangular ? x.length != z.length || y.length != z.length :
+                z.length != x.length * y.length && (x.length != z.length || y.length != z.length))
+          raise ArgumentError, 'expected x, y and z coordinates with matching dimensions'
+        end
+        [x, y, z, *values.drop(3)]
+      end
+      [*series, kv]
+    end
+
+    def rectangular_rows?(value)
+      value.is_a?(Array) && !value.empty? && value.all? do |row|
+        row.is_a?(Array) && row.none? { |entry| entry.is_a?(Array) || narray?(entry) }
+      end
+    end
+
+    def plot_matrix(data)
+      if rectangular_rows?(data)
+        width = data.first.length
+        raise ArgumentError, 'matrix rows must have the same length' unless data.all? { |row| row.length == width }
+
+        data = Numo::DFloat.cast(data)
+      end
+      return data if narray?(data) && data.ndim == 2 && !data.empty?
+
+      raise ArgumentError, 'expected a nonempty two-dimensional matrix'
     end
 
     def hist(x, nbins = 0)

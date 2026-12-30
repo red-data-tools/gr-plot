@@ -45,6 +45,45 @@ class PlotTest < Test::Unit::TestCase
     assert_operator plot.kvs[:window][2], :<, plot.kvs[:window][3]
   end
 
+  def test_grid_plots_accept_a_rectangular_ruby_matrix
+    matrix = [[1, 2, 3], [3, 4, 5], [6, 7, 8], [9, 10, 11]]
+
+    [:contour, :contourf, :wireframe, :surface].each do |kind|
+      plot = GR.public_send(kind, matrix, accelerate: false)
+      x, y, z = plot.args.first
+      assert_equal [1, 2, 3], x
+      assert_equal [1, 2, 3, 4], y
+      assert_equal matrix, z.to_a
+    end
+  end
+
+  def test_contour_keeps_explicit_grid_coordinates
+    x = [10, 20, 30]
+    y = [40, 60]
+    z = Numo::DFloat[[1, 2, 3], [4, 5, 6]]
+
+    plot = GR.contour(x, y, z)
+
+    assert_equal [x, y, z], plot.args.first.first(3)
+    assert_equal [10, 30], plot.kvs[:xrange]
+    assert_equal [40, 60], plot.kvs[:yrange]
+  end
+
+  def test_contour_accepts_flat_grid_values
+    assert_nothing_raised do
+      GR.contour([1, 2, 3], [10, 20], [1, 2, 3, 4, 5, 6])
+    end
+  end
+
+  def test_triangular_plots_expand_grid_coordinates
+    [:tricont, :trisurf].each do |kind|
+      x, y, z = GR.public_send(kind, [[1, 2, 3], [4, 5, 6]]).args.first
+      assert_equal [1, 2, 3, 1, 2, 3], x
+      assert_equal [1, 1, 1, 2, 2, 2], y
+      assert_equal [1, 2, 3, 4, 5, 6], z.to_a
+    end
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
