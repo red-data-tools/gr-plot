@@ -599,18 +599,17 @@ module GR
         n *= 2
       end
 
+      first_tick = (rmin / tick).ceil
+      last_tick = (rmax / tick).floor
       if pass == 1
         GR.selntran(1)
-        (n + 1).times do |i|
-          r = i.to_f * tick / (rmax - rmin)
-          if r > 0 && r < 1
-            if i.even?
-              GR.setlinecolorind(88)
-              GR.drawarc(-r, r, -r, r, 0, 360)
-            else
-              GR.setlinecolorind(90)
-              GR.drawarc(-r, r, -r, r, 0, 360)
-            end
+        if kvs.fetch(:grid, true)
+          (first_tick..last_tick).each do |i|
+            r = (i * tick - rmin) / (rmax - rmin)
+            next unless r > 0 && r < 1
+
+            GR.setlinecolorind(i.even? ? 88 : 90)
+            GR.drawarc(-r, r, -r, r, 0, 360)
           end
         end
         GR.setclip(0)
@@ -618,13 +617,11 @@ module GR
         GR.drawarc(-1, 1, -1, 1, 0, 360)
 
         GR.setclip(1)
-        sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-        offs = THETA_ZERO_LOCATION[kvs[:theta_zero_location] || 'E']
         0.step(by: 45, to: 315) do |alpha|
-          sinf = Math.sin((alpha * sign) * Math::PI / 180 + offs)
-          cosf = Math.cos((alpha * sign) * Math::PI / 180 + offs)
-          GR.setlinecolorind(88)
-          GR.polyline([cosf, 0], [sinf, 0])
+          angle = polar_angle(alpha * Math::PI / 180)
+          sinf = Math.sin(angle)
+          cosf = Math.cos(angle)
+          GR.polyline([cosf, 0], [sinf, 0]) if kvs.fetch(:grid, true)
           GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_HALF)
           x, y = GR.wctondc(1.1 * cosf, 1.1 * sinf)
           GR.textext(x, y, "#{alpha}^o")
@@ -637,19 +634,15 @@ module GR
       end
 
       if pass == 2
-        start = (rmin / tick).floor.truncate
-        (n + 1).times do |i|
-          j = start + i
-          next unless j * tick >= rmin
-
-          r = i.to_f * tick / (rmax - rmin)
+        fmt = GR.getformat(first_tick * tick, rmin, rmax, tick, 2)
+        GR.settextalign(GR::TEXT_HALIGN_LEFT, GR::TEXT_VALIGN_HALF)
+        (first_tick..last_tick).each do |i|
           next unless i.even?
 
-          GR.settextalign(GR::TEXT_HALIGN_LEFT, GR::TEXT_VALIGN_HALF)
+          value = i * tick
+          r = (value - rmin) / (rmax - rmin)
           x, y = GR.wctondc(0.05, r)
-          fmt = GR.getformat(start, rmin, rmax, tick, 2)
-          s = GR.ftoa(j * tick, fmt)
-          GR.text(x, y, s)
+          GR.text(x, y, GR.ftoa(value, fmt))
         end
       end
 
@@ -660,15 +653,14 @@ module GR
       window = kvs[:window]
       rmin = window[2]
       rmax = window[3]
-      sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-      offs = THETA_ZERO_LOCATION[kvs[:theta_zero_location] || 'E']
       ρ = ρ.map { |i| (i - rmin) / (rmax - rmin) }
       n = ρ.length
       x = []
       y = []
       n.times do |i|
-        x << ρ[i] * Math.cos(θ[i] * sign + offs)
-        y << ρ[i] * Math.sin(θ[i] * sign + offs)
+        angle = polar_angle(θ[i])
+        x << ρ[i] * Math.cos(angle)
+        y << ρ[i] * Math.sin(angle)
       end
       if hasline(mask)
         GR.setlinewidth(kvs[:linewidth] || 1)
@@ -1109,9 +1101,7 @@ module GR
 
       when :polarhist
         ymin, ymax = kvs[:window][2..3]
-        sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-        offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
-        angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+        angles = x.map { |value| polar_angle(value) * 180 / Math::PI }
         y.each_with_index do |count, i|
           radius = (count - ymin) / (ymax - ymin).to_f
           next unless radius.positive?
@@ -1131,9 +1121,7 @@ module GR
         z = z.reverse(1) if kvs[:xflip]
         z = z.reverse(0) if kvs[:yflip]
         colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range)) }
-        sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
-        offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
-        angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+        angles = x.map { |value| polar_angle(value) * 180 / Math::PI }
         radii = y.map { |value| value / y.last.to_f }
         if kind == :polarheatmap && uniform_edges?(x) && uniform_edges?(y)
           GR.polarcellarray(0, 0, angles.first, angles.last, radii.first, radii.last, w, h, colors)
@@ -1307,6 +1295,12 @@ module GR
       ensure
         GR.restorestate
       end
+    end
+
+    def polar_angle(angle)
+      sign = (kvs[:theta_direction] || 1).positive? ? 1 : -1
+      offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
+      sign * angle + offset
     end
 
     def stem_baseline

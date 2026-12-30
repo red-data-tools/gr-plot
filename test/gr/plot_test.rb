@@ -372,6 +372,24 @@ class PlotTest < Test::Unit::TestCase
     GR.settransparency(previous)
   end
 
+  def test_polar_grid_can_be_disabled_without_hiding_the_outer_circle
+    calls = capture_gr_calls(:drawarc) do
+      GR.polar([0, Math::PI], [1, 2], grid: false)
+    end
+
+    assert_equal [[-1, 1, -1, 1, 0, 360]], calls
+  end
+
+  def test_polar_grid_positions_ticks_relative_to_the_radial_limit
+    calls = capture_gr_calls(:drawarc) do
+      GR.polar([0, Math::PI], [1, 2], ylim: [0.3, 1.3])
+    end
+
+    inner_radii = calls[0...-1].map { |args| args[1] }
+    assert_in_delta 0.1, inner_radii.first
+    assert_in_delta 0.9, inner_radii.last
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
