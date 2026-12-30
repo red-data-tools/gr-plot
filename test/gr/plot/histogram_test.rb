@@ -24,6 +24,18 @@ class PlotHistogramTest < Test::Unit::TestCase
     assert_equal [1, 3, 2.0, 4.0], calls.first
   end
 
+  def test_polar_histogram_draws_every_bin_with_the_requested_angle_direction
+    plot = nil
+    calls = capture_gr_calls(:fillarc) do
+      plot = GR.polarhistogram([0, 0, Math::PI / 2, Math::PI], nbins: 2, ylim: [0, 3],
+                                theta_zero_location: 'N', theta_direction: -1)
+    end
+
+    assert_kind_of GR::Plot, plot
+    assert_equal [[-1.0, 1.0, -1.0, 1.0, 90.0, 0.0],
+                  [-1.0 / 3, 1.0 / 3, -1.0 / 3, 1.0 / 3, 0.0, -90.0]], calls.each_slice(2).map(&:first)
+  end
+
   def test_hist_matches_julia_binning
     edges, counts = GR.send(:hist, [1, 2, 2, 3, 3, 3], 3)
 

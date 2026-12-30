@@ -386,7 +386,7 @@ module GR
       kvs[:xaxis] = xtick, xorg, majorx
 
       ymin, ymax = kvs[:yrange]
-      ymin = 0 if %i[polarheatmap nonuniformpolarheatmap].include?(kind) && !kvs[:ylim]&.first
+      ymin = 0 if %i[polarhist polarheatmap nonuniformpolarheatmap].include?(kind) && !kvs[:ylim]&.first
       if kind == :hist && !kvs[:horizontal] && !kvs[:ylim]&.first
         ymin = (scale & GR::OPTION_Y_LOG) == 0 ? 0 : 1
       end
@@ -992,16 +992,20 @@ module GR
           end
 
         when :polarhist
-          ymax = kvs[:window][3].to_f
-          ρ = y.map { |i| i / ymax }
-          θ = x.map { |i| i * 180 / Math::PI }
-          (1...ρ.length).each do |i|
+          ymin, ymax = kvs[:window][2..3]
+          sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
+          offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
+          angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
+          y.each_with_index do |count, i|
+            radius = (count - ymin) / (ymax - ymin).to_f
+            next unless radius.positive?
+
             GR.setfillcolorind(989)
             GR.setfillintstyle(GR::INTSTYLE_SOLID)
-            GR.fillarc(-ρ[i], ρ[i], -ρ[i], ρ[i], θ[i - 1], θ[i])
+            GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
             GR.setfillcolorind(1)
             GR.setfillintstyle(GR::INTSTYLE_HOLLOW)
-            GR.fillarc(-ρ[i], ρ[i], -ρ[i], ρ[i], θ[i - 1], θ[i])
+            GR.fillarc(-radius, radius, -radius, radius, angles[i], angles[i + 1])
           end
           draw_polar_axes(2)
 
@@ -1567,13 +1571,11 @@ module GR
     end
 
     # (Plot)
-    def polarhistogram(x, kv = {})
-      plt = GR::Plot.new(x, kv)
-      plt.kvs[:kind] = :polarhist
-      nbins = plt.kvs[:nbins] || 0
-      x, y = hist(x, nbins)
-      plt.args = [[x, y, nil, nil, '']]
-      plt.plot_data
+    def polarhistogram(data, kv = {})
+      edges, counts = hist(data, kv[:nbins] || 0)
+      create_plot(:polarhist, kv) do |plt|
+        plt.args = [[edges, counts, nil, nil, '']]
+      end
     end
 
     # (Plot) Draw a heatmap.
