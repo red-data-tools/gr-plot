@@ -5,7 +5,7 @@
 
 A simple, matlab-style API for [GR.rb](https://github.com/red-data-tools/GR.rb)
 
-* GR::Plot is intended to be an equivalent implementation to [jlgr.jl](https://github.com/jheinen/GR.jl/blob/master/src/jlgr.jl).
+* GR::Plot follows the high-level plotting interface in [GR.jl's jlgr](https://github.com/jheinen/GR.jl/blob/master/GR/src/jlgr.jl).
 * This module was originally part of GR.rb. GR::Plot has been separated from GR.rb to make GR.rb easier to maintain.
 
 ## Installation

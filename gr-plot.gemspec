@@ -10,8 +10,12 @@ Gem::Specification.new do |spec|
 
   spec.summary       = 'GR::Plot'
   spec.description   = 'GR\'s matlab-like high-level API.'
-  spec.homepage      = 'https://github.com/red-data-tools/GR.rb'
+  spec.homepage      = 'https://github.com/red-data-tools/gr-plot'
   spec.license       = 'MIT'
+  spec.metadata      = {
+    'source_code_uri' => spec.homepage,
+    'documentation_uri' => 'https://red-data-tools.github.io/gr-plot/'
+  }
 
   spec.files         = Dir['*.{md,txt}', '{lib}/**/*']
   spec.require_paths = ['lib']
