@@ -476,9 +476,6 @@
       <pre class="lines">
 
 
-275
-276
-277
 278
 279
 280
@@ -532,10 +529,13 @@
 328
 329
 330
-331</pre>
+331
+332
+333
+334</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/axes.rb', line 275</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/axes.rb', line 278</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_compute_ranges'>compute_ranges</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_xmin'>xmin</span> <span class='op'>=</span> <span class='id identifier rubyid_ymin'>ymin</span> <span class='op'>=</span> <span class='id identifier rubyid_zmin'>zmin</span> <span class='op'>=</span> <span class='const'>Float</span><span class='op'>::</span><span class='const'>INFINITY</span>
@@ -714,7 +714,10 @@
 197
 198
 199
-200</pre>
+200
+201
+202
+203</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/axes.rb', line 100</span>
@@ -722,18 +725,21 @@
 <span class='kw'>def</span> <span class='id identifier rubyid_draw_axes'>draw_axes</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='comma'>,</span> <span class='id identifier rubyid_pass'>pass</span> <span class='op'>=</span> <span class='int'>1</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:ax</span><span class='rbracket'>]</span>
 
+  <span class='id identifier rubyid_three_dimensional'>three_dimensional</span> <span class='op'>=</span> <span class='const'>THREE_DIMENSIONAL_KINDS</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_drawgrid'>drawgrid</span> <span class='op'>=</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='symbol'>:grid</span><span class='comma'>,</span> <span class='kw'>true</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_three_dimensional'>three_dimensional</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_pass'>pass</span> <span class='op'>==</span> <span class='int'>1</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_drawgrid'>drawgrid</span>
+
   <span class='id identifier rubyid_viewport'>viewport</span> <span class='op'>=</span> <span class='ivar'>@viewport</span><span class='period'>.</span><span class='id identifier rubyid_inner'>inner</span>
   <span class='id identifier rubyid_vp'>vp</span> <span class='op'>=</span> <span class='ivar'>@viewport</span><span class='period'>.</span><span class='id identifier rubyid_outer'>outer</span>
   <span class='id identifier rubyid_xtick'>xtick</span><span class='comma'>,</span> <span class='id identifier rubyid_xorg'>xorg</span><span class='comma'>,</span> <span class='id identifier rubyid_majorx'>majorx</span> <span class='op'>=</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:xaxis</span><span class='rbracket'>]</span>
   <span class='id identifier rubyid_ytick'>ytick</span><span class='comma'>,</span> <span class='id identifier rubyid_yorg'>yorg</span><span class='comma'>,</span> <span class='id identifier rubyid_majory'>majory</span> <span class='op'>=</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:yaxis</span><span class='rbracket'>]</span>
-  <span class='id identifier rubyid_drawgrid'>drawgrid</span> <span class='op'>=</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_has_key?'>has_key?</span><span class='lparen'>(</span><span class='symbol'>:grid</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:grid</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='kw'>true</span>
   <span class='id identifier rubyid_xtick'>xtick</span> <span class='op'>=</span> <span class='int'>10</span> <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:scale</span><span class='rbracket'>]</span> <span class='op'>&amp;</span> <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'>OPTION_X_LOG</span> <span class='op'>!=</span> <span class='int'>0</span>
   <span class='id identifier rubyid_ytick'>ytick</span> <span class='op'>=</span> <span class='int'>10</span> <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:scale</span><span class='rbracket'>]</span> <span class='op'>&amp;</span> <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'>OPTION_Y_LOG</span> <span class='op'>!=</span> <span class='int'>0</span>
   <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_setlinecolorind'>setlinecolorind</span><span class='lparen'>(</span><span class='int'>1</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_diag'>diag</span> <span class='op'>=</span> <span class='const'>Math</span><span class='period'>.</span><span class='id identifier rubyid_sqrt'>sqrt</span><span class='lparen'>(</span><span class='lparen'>(</span><span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>1</span><span class='rbracket'>]</span> <span class='op'>-</span> <span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>0</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='op'>**</span><span class='int'>2</span> <span class='op'>+</span> <span class='lparen'>(</span><span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>3</span><span class='rbracket'>]</span> <span class='op'>-</span> <span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>2</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='op'>**</span><span class='int'>2</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_setlinewidth'>setlinewidth</span><span class='lparen'>(</span><span class='int'>1</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_ticksize'>ticksize</span> <span class='op'>=</span> <span class='float'>0.0075</span> <span class='op'>*</span> <span class='id identifier rubyid_diag'>diag</span>
-  <span class='kw'>if</span> <span class='const'>THREE_DIMENSIONAL_KINDS</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_three_dimensional'>three_dimensional</span>
     <span class='id identifier rubyid_charheight'>charheight</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='float'>0.024</span> <span class='op'>*</span> <span class='id identifier rubyid_diag'>diag</span><span class='comma'>,</span> <span class='float'>0.012</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_max'>max</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_setcharheight'>setcharheight</span><span class='lparen'>(</span><span class='id identifier rubyid_charheight'>charheight</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_ztick'>ztick</span><span class='comma'>,</span> <span class='id identifier rubyid_zorg'>zorg</span><span class='comma'>,</span> <span class='id identifier rubyid_majorz'>majorz</span> <span class='op'>=</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:zaxis</span><span class='rbracket'>]</span>
@@ -746,7 +752,7 @@
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_setcharheight'>setcharheight</span><span class='lparen'>(</span><span class='id identifier rubyid_charheight'>charheight</span> <span class='op'>*</span> <span class='float'>1.5</span><span class='rparen'>)</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_settitles3d'>settitles3d</span><span class='lparen'>(</span><span class='id identifier rubyid_xlabel'>xlabel</span><span class='comma'>,</span> <span class='id identifier rubyid_ylabel'>ylabel</span><span class='comma'>,</span> <span class='id identifier rubyid_zlabel'>zlabel</span><span class='rparen'>)</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_setcharheight'>setcharheight</span><span class='lparen'>(</span><span class='id identifier rubyid_charheight'>charheight</span><span class='rparen'>)</span>
-    <span class='kw'>if</span> <span class='id identifier rubyid_pass'>pass</span> <span class='op'>==</span> <span class='int'>1</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_drawgrid'>drawgrid</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_pass'>pass</span> <span class='op'>==</span> <span class='int'>1</span>
       <span class='kw'>if</span> <span class='id identifier rubyid_rotation'>rotation</span> <span class='op'>&gt;=</span> <span class='int'>0</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_rotation'>rotation</span> <span class='op'>&lt;</span> <span class='int'>90</span>
         <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_grid3d'>grid3d</span><span class='lparen'>(</span><span class='id identifier rubyid_xtick'>xtick</span><span class='comma'>,</span> <span class='int'>0</span><span class='comma'>,</span> <span class='id identifier rubyid_ztick'>ztick</span><span class='comma'>,</span> <span class='id identifier rubyid_xorg'>xorg</span><span class='lbracket'>[</span><span class='int'>0</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_yorg'>yorg</span><span class='lbracket'>[</span><span class='int'>1</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_zorg'>zorg</span><span class='lbracket'>[</span><span class='id identifier rubyid_zi'>zi</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>0</span><span class='comma'>,</span> <span class='int'>2</span><span class='rparen'>)</span>
         <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_grid3d'>grid3d</span><span class='lparen'>(</span><span class='int'>0</span><span class='comma'>,</span> <span class='id identifier rubyid_ytick'>ytick</span><span class='comma'>,</span> <span class='int'>0</span><span class='comma'>,</span> <span class='id identifier rubyid_xorg'>xorg</span><span class='lbracket'>[</span><span class='int'>0</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_yorg'>yorg</span><span class='lbracket'>[</span><span class='int'>1</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_zorg'>zorg</span><span class='lbracket'>[</span><span class='id identifier rubyid_zi'>zi</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='int'>0</span><span class='comma'>,</span> <span class='int'>2</span><span class='comma'>,</span> <span class='int'>0</span><span class='rparen'>)</span>
@@ -798,13 +804,13 @@
     <span class='kw'>end</span>
   <span class='kw'>end</span>
 
-  <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_has_key?'>has_key?</span><span class='lparen'>(</span><span class='symbol'>:title</span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_has_key?'>has_key?</span><span class='lparen'>(</span><span class='symbol'>:title</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='lparen'>(</span><span class='op'>!</span><span class='id identifier rubyid_three_dimensional'>three_dimensional</span> <span class='op'>||</span> <span class='id identifier rubyid_pass'>pass</span> <span class='op'>==</span> <span class='int'>2</span><span class='rparen'>)</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_savestate'>savestate</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_settextalign'>settextalign</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'>TEXT_HALIGN_CENTER</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'>TEXT_VALIGN_TOP</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_text'>text</span><span class='lparen'>(</span><span class='float'>0.5</span> <span class='op'>*</span> <span class='lparen'>(</span><span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>0</span><span class='rbracket'>]</span> <span class='op'>+</span> <span class='id identifier rubyid_viewport'>viewport</span><span class='lbracket'>[</span><span class='int'>1</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_vp'>vp</span><span class='lbracket'>[</span><span class='int'>3</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:title</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_restorestate'>restorestate</span>
   <span class='kw'>end</span>
-  <span class='kw'>return</span> <span class='kw'>if</span> <span class='const'>THREE_DIMENSIONAL_KINDS</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_kind'>kind</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_three_dimensional'>three_dimensional</span>
 
   <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_has_key?'>has_key?</span><span class='lparen'>(</span><span class='symbol'>:xlabel</span><span class='rparen'>)</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_savestate'>savestate</span>
@@ -922,9 +928,6 @@
       <pre class="lines">
 
 
-202
-203
-204
 205
 206
 207
@@ -993,10 +996,13 @@
 270
 271
 272
-273</pre>
+273
+274
+275
+276</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/axes.rb', line 202</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/axes.rb', line 205</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_draw_polar_axes'>draw_polar_axes</span><span class='lparen'>(</span><span class='id identifier rubyid_pass'>pass</span> <span class='op'>=</span> <span class='int'>1</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>if</span> <span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:ax</span><span class='rbracket'>]</span>
@@ -1214,7 +1220,7 @@
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 30 07:55:44 2026 by
+  Generated on Wed Dec 30 08:04:07 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>

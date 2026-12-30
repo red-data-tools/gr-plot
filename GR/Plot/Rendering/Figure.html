@@ -152,7 +152,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#draw-instance_method" title="#draw (instance method)">#<strong>draw</strong>  &#x21d2; Object </a>
+      <a href="#draw-instance_method" title="#draw (instance method)">#<strong>draw</strong>(update: true)  &#x21d2; Object </a>
     
 
     
@@ -248,12 +248,12 @@
       <pre class="lines">
 
 
-9
-10
-11</pre>
+13
+14
+15</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 9</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 13</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_plots'>plots</span><span class='rparen'>)</span>
   <span class='ivar'>@plots</span> <span class='op'>=</span> <span class='id identifier rubyid_plots'>plots</span>
@@ -294,12 +294,12 @@
       <pre class="lines">
 
 
-7
-8
-9</pre>
+11
+12
+13</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 7</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 11</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_plots'>plots</span>
   <span class='ivar'>@plots</span>
@@ -319,7 +319,7 @@
       <div class="method_details first">
   <h3 class="signature first" id="draw-instance_method">
   
-    #<strong>draw</strong>  &#x21d2; <tt>Object</tt> 
+    #<strong>draw</strong>(update: true)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -331,24 +331,24 @@
       <pre class="lines">
 
 
-13
-14
-15
-16
 17
 18
 19
-20</pre>
+20
+21
+22
+23
+24</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 13</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 17</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_draw'>draw</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_draw'>draw</span><span class='lparen'>(</span><span class='label'>update:</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_plots'>plots</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_plot'>plot</span><span class='op'>|</span>
     <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_validate'>validate</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_clearws'>clearws</span> <span class='kw'>if</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:clear</span><span class='rbracket'>]</span>
     <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_draw'>draw</span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="Workstation.html" title="GR::Plot::Rendering::Workstation (class)">Workstation</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Workstation.html#initialize-instance_method" title="GR::Plot::Rendering::Workstation#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='rparen'>)</span><span class='rparen'>)</span>
-    <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_updatews'>updatews</span> <span class='kw'>if</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:update</span><span class='rbracket'>]</span>
+    <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_updatews'>updatews</span> <span class='kw'>if</span> <span class='id identifier rubyid_update'>update</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='lbracket'>[</span><span class='symbol'>:update</span><span class='rbracket'>]</span>
   <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
@@ -371,22 +371,40 @@
       <pre class="lines">
 
 
-22
-23
-24
-25
 26
 27
 28
-29</pre>
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 22</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot/rendering/figure.rb', line 26</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_save'>save</span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_filename'>filename</span> <span class='op'>=</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_path'>path</span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid__'>_</span><span class='comma'>,</span> <span class='id identifier rubyid_separator'>separator</span><span class='comma'>,</span> <span class='id identifier rubyid_extension'>extension</span> <span class='op'>=</span> <span class='id identifier rubyid_filename'>filename</span><span class='period'>.</span><span class='id identifier rubyid_rpartition'>rpartition</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&#39;</span><span class='tstring_content'>.</span><span class='tstring_end'>&#39;</span></span><span class='rparen'>)</span>
+  <span class='kw'>if</span> <span class='op'>!</span><span class='id identifier rubyid_separator'>separator</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='const'>PRINT_FORMATS</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_extension'>extension</span><span class='period'>.</span><span class='id identifier rubyid_downcase'>downcase</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_raise'>raise</span> <span class='const'>ArgumentError</span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>unsupported figure format: .</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_extension'>extension</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>end</span>
+
   <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_beginprint'>beginprint</span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='rparen'>)</span>
   <span class='kw'>begin</span>
-    <span class='id identifier rubyid_draw'>draw</span>
+    <span class='comment'># Updating a print workstation finishes its current page.
+</span>    <span class='id identifier rubyid_draw'>draw</span><span class='lparen'>(</span><span class='label'>update:</span> <span class='kw'>false</span><span class='rparen'>)</span>
+    <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_updatews'>updatews</span> <span class='kw'>unless</span> <span class='id identifier rubyid_plots'>plots</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_plots'>plots</span>
   <span class='kw'>ensure</span>
     <span class='const'><span class='object_link'><a href="../../../GR.html" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_endprint'>endprint</span>
   <span class='kw'>end</span>
@@ -401,7 +419,7 @@
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 30 07:55:44 2026 by
+  Generated on Wed Dec 30 08:04:07 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>
