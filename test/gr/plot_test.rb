@@ -232,6 +232,27 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_stairs_legend_uses_the_plot_line_spec_and_only_labeled_series
+    calls = capture_gr_calls(:polymarker) do
+      GR.stairs([[1, 2], [3, 4]], [[1, 2], [4, 5]], spec: 'o', labels: ['First'])
+    end
+
+    assert_equal 3, calls.length
+  end
+
+  def test_scatter_legend_draws_a_marker_without_a_line
+    line_calls = capture_gr_calls(:polyline) do
+      GR.scatter([1, 2], labels: 'Points')
+    end
+    marker_calls = capture_gr_calls(:polymarker) do
+      GR.scatter([1, 2], labels: 'Points')
+    end
+
+    assert_empty line_calls
+    assert_equal 2, marker_calls.length
+    assert_nothing_raised { GR.plot([1, 2], labels: nil) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

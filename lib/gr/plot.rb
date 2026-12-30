@@ -214,6 +214,7 @@ module GR
 
       # label(singular form) is a original keyword arg which GR.jl does not have.
       kvs[:labels] ||= [kvs[:label]] if kvs.has_key? :label
+      kvs[:labels] = Array(kvs[:labels]) if kvs[:labels]
 
       # Don't use ||= here, because we need to tell `false` from `nil`
       kvs[:size]    = [600, 450]   unless kvs.has_key? :size
@@ -290,7 +291,7 @@ module GR
                   vp3 + (0.075 + bottom_margin) * (vp4 - vp3),
                   vp3 + (0.975 - top_margin) * (vp4 - vp3)]
 
-      if %i[line step scatter stem].include?(kind) && kvs[:labels]
+      if %i[line step stairs scatter stem].include?(kind) && kvs[:labels]
         location = kvs[:location] || 1
         if [11, 12, 13].include?(location)
           w_legend, _h_legend = legend_size
@@ -876,7 +877,7 @@ module GR
       args.each do |x, y, z, c, spec|
         next if x&.empty? || y&.empty?
 
-        spec ||= kvs[:spec] ||= ''
+        spec ||= kvs[:spec] || ''
         GR.savestate
         GR.settransparency(kvs[:alpha]) if kvs.has_key?(:alpha)
 
@@ -1171,7 +1172,7 @@ module GR
         GR.restorestate
       end
 
-      draw_legend if %i[line step scatter stem].include?(kind) && kvs.has_key?(:labels)
+      draw_legend if %i[line step stairs scatter stem].include?(kind) && kvs[:labels] && !kvs[:labels].empty?
 
       return unless kvs[:update]
 
@@ -1188,7 +1189,7 @@ module GR
       w, h = legend_size
       viewport = kvs[:viewport]
       location = kvs[:location] || 1
-      num_labels = kvs[:labels].length
+      kind = kvs[:kind] || :line
       GR.savestate
       GR.selntran 0
       GR.setscale 0
@@ -1221,28 +1222,26 @@ module GR
       GR.setlinecolorind(1)
       GR.setlinewidth(1)
       GR.drawrect(px - 0.08, px + w + 0.02, py + 0.03, py - h)
-      i = 0
       GR.uselinespec(' ')
-      args.each do |_x, _y, _z, _c, spec|
-        if i < num_labels
-          label = kvs[:labels][i]
-          label = label.to_s
-          _tbx, tby = inqtext(0, 0, label)
-          dy = [(tby[2] - tby[0]) - 0.03, 0].max
-          py -= 0.5 * dy
-        end
+      args.zip(kvs[:labels]).first(kvs[:labels].length).each do |(_x, _y, _z, _c, spec), label|
+        label = label.to_s
+        _tbx, tby = inqtext(0, 0, label)
+        dy = [(tby[2] - tby[0]) - 0.03, 0].max
+        py -= 0.5 * dy
+
         GR.savestate
-        mask = GR.uselinespec(spec || '')
-        GR.polyline([px - 0.07, px - 0.01], [py, py]) if hasline(mask)
-        GR.polymarker([px - 0.06, px - 0.02], [py, py]) if hasmarker(mask)
+        if %i[scatter stem].include?(kind)
+          GR.setmarkertype(GR::MARKERTYPE_SOLID_CIRCLE)
+        end
+        mask = GR.uselinespec(spec || kvs[:spec] || '')
+        GR.polyline([px - 0.07, px - 0.01], [py, py]) if kind != :scatter && hasline(mask)
+        if %i[scatter stem].include?(kind) || hasmarker(mask)
+          GR.polymarker([px - 0.06, px - 0.02], [py, py])
+        end
         GR.restorestate
         GR.settextalign(GR::TEXT_HALIGN_LEFT, GR::TEXT_VALIGN_HALF)
-        if i < num_labels
-          text(px, py, label)
-          py -= 0.5 * dy
-          i += 1
-        end
-        py -= 0.03
+        text(px, py, label)
+        py -= 0.5 * dy + 0.03
       end
       GR.selntran(1)
       GR.restorestate
