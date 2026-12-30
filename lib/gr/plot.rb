@@ -733,6 +733,10 @@ module GR
     end
 
     def plot_iso(v)
+      vmin, vmax = v.minmax
+      isovalue = kvs[:isovalue] || 0.5
+      return if vmin == vmax || !isovalue.between?(vmin, vmax)
+
       viewport = kvs[:viewport]
 
       if viewport[3] - viewport[2] < viewport[1] - viewport[0]
@@ -751,12 +755,10 @@ module GR
         ymax = [centery + 0.5 * height, viewport[3]].min
       end
 
-      GR.selntran(0)
-      v = Numo::DFloat.cast(v) if v.is_a? Array
-      values = ((v - v.min) / (v.max - v.min) * (2**16 - 1)).round
-      values = Numo::UInt16.cast(values)
+      max_uint = (2**16 - 1)
+      values = Numo::UInt16.cast(((v - vmin) / (vmax - vmin) * max_uint).round)
       nx, ny, nz = v.shape
-      isovalue = ((kvs[:isovalue] || 0.5) - v.min) / (v.max - v.min)
+      level = ((isovalue - vmin) / (vmax - vmin) * max_uint).round
       rotation = ((kvs[:rotation] || 40) * Math::PI / 180.0)
       tilt = ((kvs[:tilt] || 60) * Math::PI / 180.0)
       r = 2.5
@@ -764,16 +766,21 @@ module GR
       GR3.clear
       mesh = GR3.createisosurfacemesh(values, [2.0 / (nx - 1), 2.0 / (ny - 1), 2.0 / (nz - 1)],
                                       [-1, -1, -1],
-                                      (isovalue * (2**16 - 1)).round)
-      color = kvs[:color] || [0.0, 0.5, 0.8]
-      GR3.setbackgroundcolor(1, 1, 1, 0)
-      GR3.drawmesh(mesh, 1, [0, 0, 0], [0, 0, 1], [0, 1, 0], color, [1, 1, 1])
-      GR3.cameralookat(r * Math.sin(tilt) * Math.sin(rotation),
-                       r * Math.cos(tilt), r * Math.sin(tilt) * Math.cos(rotation),
-                       0, 0, 0, 0, 1, 0)
-      GR3.drawimage(xmin, xmax, ymin, ymax, 500, 500, GR3::DRAWABLE_GKS)
-      GR3.deletemesh(mesh)
-      GR.selntran(1)
+                                      level)
+      GR.selntran(0)
+      begin
+        color = kvs[:color] || [0.0, 0.5, 0.8]
+        color = rgb(color) if color.is_a?(Integer)
+        GR3.setbackgroundcolor(1, 1, 1, 0)
+        GR3.drawmesh(mesh, 1, [0, 0, 0], [0, 0, 1], [0, 1, 0], color, [1, 1, 1])
+        GR3.cameralookat(r * Math.sin(tilt) * Math.sin(rotation),
+                         r * Math.cos(tilt), r * Math.sin(tilt) * Math.cos(rotation),
+                         0, 0, 0, 0, 1, 0)
+        GR3.drawimage(xmin, xmax, ymin, ymax, 500, 500, GR3::DRAWABLE_GKS)
+      ensure
+        GR3.deletemesh(mesh)
+        GR.selntran(1)
+      end
     end
 
     def colorbar(off = 0, colors = 256, range: kvs[:zrange])
@@ -1754,8 +1761,15 @@ module GR
 
     # (Plot) Draw an isosurface.
     def isosurface(v, kv = {})
-      v = Numo::DFloat.cast(v) # Umm...
-      create_plot(:isosurface, v, kv) do |plt|
+      v = Numo::DFloat.cast(v)
+      unless v.ndim == 3 && v.shape.all? { |length| length >= 2 } && v.isfinite.all?
+        raise ArgumentError, 'isosurface data must be a finite three-dimensional grid with at least two samples per axis'
+      end
+      if kv[:isovalue] && !kv[:isovalue].finite?
+        raise ArgumentError, 'isovalue must be finite'
+      end
+
+      create_plot(:isosurface, kv) do |plt|
         plt.args = [[nil, nil, v, nil, '']]
       end
     end

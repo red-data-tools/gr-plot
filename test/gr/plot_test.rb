@@ -312,6 +312,15 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_isosurface_handles_constant_and_out_of_range_values
+    assert_nothing_raised { GR.isosurface(Numo::DFloat.ones(2, 2, 2)) }
+    grid = Numo::DFloat.new(2, 2, 2).seq
+    assert_nothing_raised { GR.isosurface(grid, isovalue: -1) }
+    assert_nothing_raised { GR.isosurface(grid, isovalue: 3.5, color: 0xff0000) }
+    assert_raise(ArgumentError) { GR.isosurface(Numo::DFloat.ones(2, 2, 1)) }
+    assert_raise(ArgumentError) { GR.isosurface(grid, isovalue: Float::NAN) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
