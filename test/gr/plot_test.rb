@@ -163,6 +163,33 @@ class PlotTest < Test::Unit::TestCase
     assert_nothing_raised { GR.nonuniformpolarheatmap([[1, 2, 3], [4, 5, 6]]) }
   end
 
+  def test_heatmaps_and_matrix_images_allow_missing_colors
+    matrix = [[Float::NAN, 2], [nil, 4]]
+    [:heatmap, :imshow].each do |kind|
+      calls = capture_gr_calls(:drawimage) { GR.public_send(kind, matrix) }
+      colors = calls.fetch(0).last
+      assert_equal [0, 0], [colors[0], colors[2]]
+      assert colors[1].positive?
+    end
+    calls = capture_gr_calls(:nonuniformcellarray) { GR.nonuniformheatmap(matrix) }
+    assert_equal [-1, 1000, -1, 1255], calls.fetch(0).last
+    assert_nothing_raised { GR.polarheatmap([[Float::NAN]]) }
+  end
+
+  def test_colorbar_respects_the_heatmap_color_limits
+    calls = capture_gr_calls(:cellarray) do
+      GR.heatmap([[0, 10], [20, 30]], clim: [5, 15], levels: [5, 10, 15])
+    end
+    assert_equal [0, 1, 5, 15, 1, 3, [1255, 1128, 1000]], calls.fetch(0)
+  end
+
+  def test_log_heatmap_maps_powers_of_ten_to_evenly_spaced_colors
+    calls = capture_gr_calls(:nonuniformcellarray) do
+      GR.nonuniformheatmap([[0, 1, 10, 100]], zlog: true)
+    end
+    assert_equal [-1, 1000, 1128, 1255], calls.fetch(0).last
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

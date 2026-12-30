@@ -761,37 +761,29 @@ module GR
       GR.selntran(1)
     end
 
-    def colorbar(off = 0, colors = 256)
+    def colorbar(off = 0, colors = 256, range: kvs[:zrange])
       GR.savestate
       viewport = kvs[:viewport]
-      zmin, zmax = kvs[:zrange]
-      mask = (GR::OPTION_Z_LOG | GR::OPTION_FLIP_Y | GR::OPTION_FLIP_Z)
-      options = if kvs.has_key?(:zflip)
-                  (GR.inqscale | GR::OPTION_FLIP_Y)
-                elsif kvs.has_key?(:yflip)
-                  GR.inqscale & ~GR::OPTION_FLIP_Y
-                else
-                  GR.inqscale
-                end
-      GR.setscale(options & mask)
-      h = 0 # 0.5 * (zmax - zmin) / (colors - 1)
+      log = kvs[:scale] & GR::OPTION_Z_LOG != 0
+      zmin, zmax = axis_range(*range, nil, positive: log)
+      options = log ? GR::OPTION_Y_LOG : 0
+      options |= GR::OPTION_FLIP_Y if kvs[:zflip]
+      GR.setscale(0)
       GR.setwindow(0, 1, zmin, zmax)
+      GR.setscale(options)
       GR.setclipregion(GR::REGION_RECTANGLE)
       GR.setviewport(viewport[1] + 0.02 + off, viewport[1] + 0.05 + off,
                      viewport[2], viewport[3])
       l = linspace(0, 1, colors).map { |i| (1000 + i * 255).round }
-      GR.cellarray(0, 1, zmax + h, zmin - h, 1, colors, l)
+      GR.setscale(options & ~GR::OPTION_Y_LOG)
+      GR.cellarray(0, 1, zmin, zmax, 1, colors, l.reverse)
+      GR.setscale(options)
       GR.setlinecolorind(1)
       diag = Math.sqrt((viewport[1] - viewport[0])**2 + (viewport[3] - viewport[2])**2)
       charheight = [0.016 * diag, 0.012].max
       GR.setcharheight(charheight)
-      if kvs[:scale] & GR::OPTION_Z_LOG == 0
-        ztick = auto_tick(zmin, zmax)
-        y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
-      else
-        GR.setscale(GR::OPTION_Y_LOG)
-        y_axis = GR.axis('Y', position: 1, tick: 2, org: zmin, major_count: 1, tick_size: 0.005)
-      end
+      ztick = log ? 2 : auto_tick(zmin, zmax)
+      y_axis = GR.axis('Y', position: 1, tick: ztick, org: zmin, major_count: 1, tick_size: 0.005)
       if GR.method(:drawaxis).arity == 1
         GR.drawaxis(y_axis)
       else
@@ -1007,10 +999,10 @@ module GR
 
         when :polarheatmap, :nonuniformpolarheatmap
           h, w = z.shape
-          cmin, cmax = kvs[:crange]
+          color_range = heatmap_color_range(z)
           z = z.reverse(1) if kvs[:xflip]
           z = z.reverse(0) if kvs[:yflip]
-          colors = z.flatten.to_a.map { |value| (1000 + normalize_color(value, cmin, cmax) * 255).round }
+          colors = z.flatten.to_a.map { |value| heatmap_color_index(normalize_heatmap_color(value, color_range)) }
           sign = (kvs[:theta_direction] || 1) > 0 ? 1 : -1
           offset = THETA_ZERO_LOCATION.fetch(kvs[:theta_zero_location] || 'E')
           angles = x.map { |value| (sign * value + offset) * 180 / Math::PI }
@@ -1022,7 +1014,7 @@ module GR
           end
           draw_polar_axes
           draw_polar_axes(2)
-          colorbar(0.025)
+          colorbar(0.025, range: color_range)
 
         when :contour, :contourf
           zmin, zmax = kvs[:zrange]
@@ -1070,17 +1062,20 @@ module GR
         when :heatmap, :nonuniformheatmap
           h, w = z.shape
           cmap = colormap
-          cmin, cmax = kvs[:crange]
+          color_range = heatmap_color_range(z)
           levels = kvs[:levels] || 256
-          data = z.flatten.to_a.map { |i| normalize_color(i, cmin, cmax) }
+          levels = levels.length unless levels.is_a?(Integer)
+          raise ArgumentError, 'heatmap levels must not be empty' unless levels.positive?
+
+          data = z.flatten.to_a.map { |value| normalize_heatmap_color(value, color_range) }
           if kind == :heatmap && !ENV['GR_SCALE_FACTOR'] && uniform_edges?(x) && uniform_edges?(y)
             rgba = data.map { |v| to_rgba(v, cmap) }
             GR.drawimage(x.first, x.last, y.first, y.last, w, h, rgba)
           else
-            colors = data.map { |i| (1000 + i * 255).round }
+            colors = data.map { |value| heatmap_color_index(value) }
             GR.nonuniformcellarray(x, y, w, h, colors)
           end
-          colorbar(0, levels)
+          colorbar(0, levels, range: color_range)
 
         when :wireframe
           x, y, z = GR.gridit(x, y, z, 50, 50) if scattered_grid_data?(x, y, z)
@@ -1272,18 +1267,10 @@ module GR
     end
 
     def to_rgba(value, cmap)
-      begin
-        r, g, b = cmap[(value * 255).round]
-        a = 1.0
-      rescue StandardError # nil
-        r = 0
-        g = 0
-        b = 0
-        a = 0
-      end
+      return 0 if value.nan?
 
-      ((a * 255).round << 24) + ((b * 255).round << 16) +
-        ((g * 255).round << 8) + (r * 255).round
+      r, g, b = cmap[(value * 255).round]
+      (255 << 24) + ((b * 255).round << 16) + ((g * 255).round << 8) + (r * 255).round
     end
 
     # https://gist.github.com/rysk-t/8d1aef0fb67abde1d259#gistcomment-1925021
@@ -1334,6 +1321,28 @@ module GR
 
     # Normalize a color c with the range [cmin, cmax]
     #   0 <= normalize_color(c, cmin, cmax) <= 1
+    def heatmap_color_range(z)
+      log = kvs[:scale] & GR::OPTION_Z_LOG != 0
+      data_range = log ? extrema(z, positive: true) : kvs[:crange]
+      min, max = data_range
+      limits = kvs[:clim] if log
+      axis_range(min, max, limits, positive: log)
+    end
+
+    def normalize_heatmap_color(value, range)
+      if kvs[:scale] & GR::OPTION_Z_LOG != 0
+        return Float::NAN unless value.finite? && value.positive?
+
+        return normalize_color(Math.log10(value), *range.map { |limit| Math.log10(limit) })
+      end
+
+      normalize_color(value, *range)
+    end
+
+    def heatmap_color_index(value)
+      value.nan? ? -1 : (1000 + value * 255).round
+    end
+
     def uniform_edges?(edges)
       step = (edges.last - edges.first).to_f / (edges.length - 1)
       edges.each_cons(2).all? { |left, right| ((right - left) - step).abs <= step * 1e-6 }
@@ -1341,8 +1350,9 @@ module GR
 
     def normalize_color(c, cmin, cmax)
       # NOTE: narray.map{|i| normalize_color(i)} There's room for speedup.
-      c = c.to_f # if c is Integer
-      c = c.clamp(cmin, cmax) - cmin
+      return Float::NAN if c.nil? || !c.finite? || cmin > cmax
+
+      c = c.clamp(cmin, cmax).to_f - cmin
       c /= (cmax - cmin) if cmin != cmax
       c
     end
