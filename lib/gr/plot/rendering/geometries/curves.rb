@@ -37,11 +37,12 @@ module GR
               GR.setlinewidth(linewidth)
               if c
                 check_point_lengths(x, y, c)
-                colors = color_indices(c, kvs).map do |index|
-                  GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
-                end
                 width = (100 * linewidth).round
-                GR.gdp(x, y, GR::GDP_DRAW_LINES, colors.flat_map { |color| [width, color] })
+                attributes = color_indices(c, kvs).to_a.flat_map do |index|
+                  color = GR.inqcolor(index.negative? ? GR.inqlinecolorind : index)
+                  [width, color]
+                end
+                GR.gdp(x, y, GR::GDP_DRAW_LINES, attributes)
               else
                 GR.polyline(x, y)
               end

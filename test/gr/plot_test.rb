@@ -318,6 +318,25 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_colored_lines_accept_numo_arrays
+    x = Numo::DFloat[1, 2]
+    y = Numo::DFloat[3, 4]
+    colors = Numo::DFloat[5, 10]
+    calls = capture_gr_calls(:gdp) do
+      GR.plot(x, y, nil, colors, clim: 5..10, linewidth: 2)
+    end
+
+    assert_equal [[x, y, GR::GDP_DRAW_LINES, [200, GR.inqcolor(1000), 200, GR.inqcolor(1255)]]], calls
+  end
+
+  def test_isosurface_draws_its_title
+    calls = capture_gr_calls(:text) do
+      GR.isosurface(Numo::DFloat.zeros(2, 2, 2), title: 'Isosurface')
+    end
+
+    assert_equal ['Isosurface'], calls.map(&:last)
+  end
+
   def test_marker_only_spec_is_honored_for_colored_lines_and_polar_lines
     calls = capture_gr_calls(:gdp) do
       GR.plot([1, 2], [3, 4], nil, [5, 6], spec: 'o')

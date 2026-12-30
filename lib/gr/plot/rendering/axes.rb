@@ -38,6 +38,10 @@ module GR
           elsif POLAR_KINDS.include?(kind)
             draw_polar_axes if POLAR_HEATMAP_KINDS.include?(kind)
             draw_polar_axes(2)
+          elsif kind == :isosurface && kvs.key?(:title) && !kvs[:ax]
+            xmin, xmax, ymin, ymax = viewport.inner
+            charheight = [0.018 * Math.hypot(xmax - xmin, ymax - ymin), 0.012].max
+            draw_title(charheight)
           end
         end
 
@@ -179,12 +183,7 @@ module GR
             end
           end
 
-          if kvs.has_key?(:title) && (!three_dimensional || pass == 2)
-            GR.savestate
-            GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
-            text(0.5 * (viewport[0] + viewport[1]), vp[3], kvs[:title].to_s)
-            GR.restorestate
-          end
+          draw_title(charheight) if !three_dimensional || pass == 2
           return if three_dimensional
 
           if kvs.has_key?(:xlabel)
@@ -334,7 +333,18 @@ module GR
 
         private
 
-        attr_reader :geometries, :kvs
+        attr_reader :geometries, :kvs, :viewport
+
+        def draw_title(charheight)
+          return unless kvs.key?(:title)
+
+          xmin, xmax = viewport.inner
+          with_gr_state do
+            GR.setcharheight(charheight)
+            GR.settextalign(GR::TEXT_HALIGN_CENTER, GR::TEXT_VALIGN_TOP)
+            text(0.5 * (xmin + xmax), viewport.outer[3], kvs[:title])
+          end
+        end
 
         def set_color_range(kind, inherited = nil)
           if inherited&.all?(&:finite?) && inherited.first <= inherited.last
