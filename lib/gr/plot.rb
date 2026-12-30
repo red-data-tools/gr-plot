@@ -195,6 +195,10 @@ module GR
     class << self
       attr_accessor :last_plot, :scheme
 
+      def figure_plots
+        @figure_plots ||= []
+      end
+
       def usecolorscheme(index)
         raise 'Invalid color scheme' unless index >= 1 && index <= 4
 
@@ -227,7 +231,6 @@ module GR
       @background = 0xffffff
       # @handle     = nil           # This variable will be used in gr_meta
 
-      self.class.last_plot = self
     end
 
     def set_viewport(kind, subplot)
@@ -812,7 +815,7 @@ module GR
       ]
     end
 
-    def plot_data(_figure = true)
+    def plot_data(figure = true)
       # GR.init
 
       # target = GR.displayname
@@ -1207,15 +1210,12 @@ module GR
 
       draw_legend if %i[line step stairs scatter stem].include?(kind) && kvs[:labels] && !kvs[:labels].empty?
 
-      return unless kvs[:update]
+      GR.updatews if kvs[:update]
+      return unless figure
 
-      GR.updatews
-      # if GR.isinline()
-      #  restore_context()
-      #  return GR.show()
-      # end
-
-      # flag && restore_context()
+      self.class.figure_plots.clear if kvs[:clear]
+      self.class.figure_plots << self
+      self.class.last_plot = self
     end
 
     def draw_legend
@@ -1793,11 +1793,27 @@ module GR
 
     # (Plot) Save the current figure to a file.
     def savefig(filename, kv = {})
+      last_plot = GR::Plot.last_plot
+      raise ArgumentError, 'no figure has been drawn' unless last_plot
+
+      plots = GR::Plot.figure_plots
+      plots = [last_plot] unless plots.last.equal?(last_plot)
       GR.beginprint(filename)
-      plt = GR::Plot.last_plot
-      plt.kvs.merge!(kv)
-      plt.plot_data(false)
-      GR.endprint
+      begin
+        plots.each do |plot|
+          copy = plot.dup
+          options = plot.kvs.dup
+          if options.delete(:panzoom)
+            options[:xlim] = options[:window][0..1]
+            options[:ylim] = options[:window][2..3]
+          end
+          options.merge!(kv) if plot.equal?(last_plot)
+          copy.kvs = options
+          copy.plot_data(false)
+        end
+      ensure
+        GR.endprint
+      end
     end
 
     private

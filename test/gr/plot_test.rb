@@ -285,6 +285,33 @@ class PlotTest < Test::Unit::TestCase
     assert_equal GR::OPTION_X_LOG, GR.inqscale
   end
 
+  def test_savefig_replays_every_subplot_with_temporary_options
+    first = GR.plot([1, 2], GR.subplot(1, 2, 1, title: 'First panel'))
+    second = GR.plot([3, 4], GR.subplot(1, 2, 2, title: 'Second panel'))
+    Dir.mktmpdir do |dir|
+      filename = File.join(dir, 'panels.svg')
+      GR.savefig(filename, title: 'Export panel')
+
+      svg = File.read(filename)
+      assert_match(/First panel/, svg)
+      assert_match(/Export panel/, svg)
+      assert_equal 'Second panel', second.kvs[:title]
+      assert_equal [first, second], GR::Plot.figure_plots
+    end
+  end
+
+  def test_savefig_closes_the_print_workstation_after_an_error
+    GR.plot([1, 2])
+    Dir.mktmpdir do |dir|
+      filename = File.join(dir, 'failed.svg')
+      assert_raise(ArgumentError) { GR.savefig(filename, xlim: [2, 1]) }
+
+      filename = File.join(dir, 'retry.svg')
+      GR.savefig(filename)
+      assert_predicate File.size(filename), :positive?
+    end
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end
