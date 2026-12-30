@@ -884,6 +884,8 @@ module GR
 
       GR.uselinespec(' ')
       args.each do |x, y, z, c, spec|
+        next if x&.empty? || y&.empty?
+
         spec ||= kvs[:spec] ||= ''
         GR.savestate
         GR.settransparency(kvs[:alpha]) if kvs.has_key?(:alpha)
@@ -1318,7 +1320,9 @@ module GR
     end
 
     def plot_arg(arg)
-      if arg.is_a?(Array) || narray?(arg) || arg.nil? || arg.respond_to?(:call)
+      if arg.is_a?(Array)
+        arg.map { |value| value.nil? ? Float::NAN : value }
+      elsif narray?(arg) || arg.nil? || arg.respond_to?(:call)
         arg
       elsif arg.respond_to?(:to_a)
         # Convert an Array-like class such as Daru::Vector to an Array
@@ -1374,11 +1378,29 @@ module GR
       [a, b]
     end
 
-    def extrema(a)
+    def axis_range(min, max, limits, positive:)
+      min, max = positive ? [1.0, 10.0] : [0.0, 1.0] if min > max
+      lower, upper = limits&.first, limits&.last
+      min = lower if lower
+      max = upper if upper
+      unless min.finite? && max.finite? && (!positive || [min, max].all?(&:positive?))
+        raise ArgumentError, 'axis limits must be finite and positive on a logarithmic axis'
+      end
+      if min > max && lower && upper
+        raise ArgumentError, 'axis limits must be in increasing order'
+      elsif min >= max && lower && !upper
+        max = fix_minmax(min, min).last
+      elsif min >= max && upper && !lower
+        min = fix_minmax(max, max).first
+      end
+      fix_minmax(min, max)
+    end
+
+    def extrema(a, positive: false)
       amin = Float::INFINITY
       amax = -Float::INFINITY
       a.each do |el|
-        next if el.nil? || (el.is_a?(Float) && el.nan?)
+        next if el.nil? || !el.finite? || (positive && !el.positive?)
 
         amin = el if el < amin
         amax = el if el > amax
@@ -1389,14 +1411,10 @@ module GR
     def minmax(kind)
       xmin = ymin = zmin = cmin = Float::INFINITY
       xmax = ymax = zmax = cmax = -Float::INFINITY
-      scale = kvs[:scale]
+      scale = kvs[:scale] || 0
       args.each do |x, y, z, c|
         if x
-          if scale & GR::OPTION_X_LOG != 0
-            # duck typing for NArray
-            x = x.map { |v| v > 0 ? v : Float::NAN }
-          end
-          x0, x1 = extrema(x)
+          x0, x1 = extrema(x, positive: scale & GR::OPTION_X_LOG != 0)
           xmin = [x0, xmin].min
           xmax = [x1, xmax].max
         elsif %i[volume isosurface].include?(kind)
@@ -1407,10 +1425,7 @@ module GR
           xmax = 1
         end
         if y
-          if scale & GR::OPTION_Y_LOG != 0
-            y = y.map { |v| v > 0 ? v : Float::NAN }
-          end
-          y0, y1 = extrema(y)
+          y0, y1 = extrema(y, positive: scale & GR::OPTION_Y_LOG != 0)
           ymin = [y0, ymin].min
           ymax = [y1, ymax].max
         elsif %i[volume isosurface].include?(kind)
@@ -1422,10 +1437,7 @@ module GR
         end
         z = nil if kind == :imshow && z.is_a?(String)
         if z
-          if scale & GR::OPTION_Z_LOG != 0
-            z = z.map { |v| v > 0 ? v : Float::NAN }
-          end
-          z0, z1 = extrema(z)
+          z0, z1 = extrema(z, positive: scale & GR::OPTION_Z_LOG != 0)
           zmin = [z0, zmin].min
           zmax = [z1, zmax].max
         elsif %i[volume isosurface].include?(kind)
@@ -1445,14 +1457,14 @@ module GR
           cmax = [c1, cmax].max
         end
       end
-      xmin, xmax = fix_minmax(xmin, xmax)
-      ymin, ymax = fix_minmax(ymin, ymax)
-      zmin, zmax = fix_minmax(zmin, zmax)
+      xmin, xmax = axis_range(xmin, xmax, kvs[:xlim], positive: scale & GR::OPTION_X_LOG != 0)
+      ymin, ymax = axis_range(ymin, ymax, kvs[:ylim], positive: scale & GR::OPTION_Y_LOG != 0)
+      zmin, zmax = axis_range(zmin, zmax, kvs[:zlim], positive: scale & GR::OPTION_Z_LOG != 0)
 
       # kvs[:xlim], kvs[:ylim], kvs[:zlim] is supposed to be Array or Range
-      kvs[:xrange] = [kvs[:xlim]&.first || xmin, kvs[:xlim]&.last || xmax]
-      kvs[:yrange] = [kvs[:ylim]&.first || ymin, kvs[:ylim]&.last || ymax]
-      kvs[:zrange] = [kvs[:zlim]&.first || zmin, kvs[:zlim]&.last || zmax]
+      kvs[:xrange] = [xmin, xmax]
+      kvs[:yrange] = [ymin, ymax]
+      kvs[:zrange] = [zmin, zmax]
 
       if kvs.has_key?(:clim)
         c0, c1 = kvs[:clim]

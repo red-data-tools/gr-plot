@@ -42,6 +42,19 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [[1, 2, 3], [10, 20, 30], { spec: 'r' }], series
   end
 
+  def test_log_plot_skips_missing_and_nonpositive_data_when_finding_limits
+    plot = GR.plot([nil, -1, 0, 1, 2, Float::INFINITY], ylog: true)
+    assert_equal [1, 2], plot.kvs[:yrange]
+    assert_equal [1.0, 10.0], GR.plot([-2, -1], ylog: true).kvs[:yrange]
+    assert_raise(ArgumentError) { GR.plot([1, 2], ylog: true, ylim: [0, 2]) }
+  end
+
+  def test_empty_data_uses_a_finite_window
+    [[[], [0.0, 1.0]], [[Float::NAN, Float::INFINITY], [0.0, 1.0]]].each do |data, range|
+      assert_equal range, GR.plot(data).kvs[:window][2..3]
+    end
+  end
+
   def test_plot_expands_constant_negative_data
     plot = GR.plot([-2, -2])
 
