@@ -15,7 +15,7 @@ jobs:
         os: ["ubuntu"]
         ruby: ["2.7", "3.4", "4.0"]
         ubuntu_version: ["24.04"]
-    runs-on: ${{ matrix.os }}-latest
+    runs-on: ${{ matrix.os }}-${{ matrix.ubuntu_version }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Ruby
@@ -30,11 +30,12 @@ jobs:
             sudo tee /etc/apt/sources.list.d/science:gr-framework.list
           curl -fsSL https://download.opensuse.org/repositories/science:gr-framework/xUbuntu_${{ matrix.ubuntu_version }}/Release.key |
             gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/science_gr-framework.gpg > /dev/null
-          sudo apt update -yq && sudo apt upgrade -yq
+          sudo apt-get update -q
           sudo apt-get install -y gr
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
+          LD_PRELOAD: /usr/lib/x86_64-linux-gnu/libicuuc.so.74
           LD_LIBRARY_PATH: /usr/lib/x86_64-linux-gnu
           PKG_CONFIG_PATH: /usr/gr/lib/pkgconfig/
         run: bundle exec rake test
