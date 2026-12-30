@@ -380,6 +380,33 @@ class PlotTest < Test::Unit::TestCase
     end
   end
 
+  def test_savefig_rejects_unsupported_extensions_before_opening_a_workstation
+    GR.plot([1, 2])
+
+    Dir.mktmpdir do |dir|
+      calls = capture_gr_calls(:beginprint) do
+        %w[figure.unsupported .unsupported].each do |name|
+          error = assert_raise(ArgumentError) { GR.savefig(File.join(dir, name)) }
+          assert_match(/unsupported figure format: \.unsupported/, error.message)
+        end
+      end
+      assert_empty calls
+      assert_empty Dir.children(dir)
+    end
+  end
+
+  def test_savefig_accepts_uppercase_and_extensionless_filenames
+    GR.plot([1, 2])
+
+    Dir.mktmpdir do |dir|
+      GR.savefig(File.join(dir, 'uppercase.SVG'))
+      GR.savefig(File.join(dir, 'postscript'))
+
+      assert_match(/<svg/, File.read(File.join(dir, 'uppercase.svg')))
+      assert_match(/\A%!PS/, File.read(File.join(dir, 'postscript')))
+    end
+  end
+
   def test_savefig_closes_the_print_workstation_after_an_error
     GR.plot([1, 2])
     Dir.mktmpdir do |dir|

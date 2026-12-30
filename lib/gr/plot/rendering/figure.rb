@@ -4,6 +4,10 @@ module GR
   class Plot
     module Rendering
       class Figure
+        # File types accepted by GR's beginprint workstation selection.
+        PRINT_FORMATS = %w[bmp eps gif jpeg jpg mem mov mp4 ogg pdf pgf png ppm ps svg tif tiff webm wmf].freeze
+        private_constant :PRINT_FORMATS
+
         attr_reader :plots
 
         def initialize(plots)
@@ -20,6 +24,12 @@ module GR
         end
 
         def save(filename)
+          filename = File.path(filename)
+          _, separator, extension = filename.rpartition('.')
+          if !separator.empty? && !PRINT_FORMATS.include?(extension.downcase)
+            raise ArgumentError, "unsupported figure format: .#{extension}"
+          end
+
           GR.beginprint(filename)
           begin
             # Updating a print workstation finishes its current page.
