@@ -340,6 +340,14 @@ class PlotTest < Test::Unit::TestCase
     assert_equal [1, 5], GR.stem([3, 5], ylog: true).kvs[:yrange]
   end
 
+  def test_subplot_accepts_ranges_and_unordered_indices
+    assert_equal({ subplot: [0.0, 1.0, 0.5, 1.0], clear: true, update: false }, GR.subplot(2, 2, 1..2))
+    assert_equal({ subplot: [0.0, 1.0, 0.0, 1.0], clear: true, update: true }, GR.subplot(2, 2, [4, 1]))
+    assert_raise(ArgumentError) { GR.subplot(2, 2, [0, 5]) }
+    assert_raise(ArgumentError) { GR.subplot(2, 0, 1) }
+    assert_raise(ArgumentError) { GR.subplot(2, 2, []) }
+  end
+
   def test_heatmap_draws_a_colorbar
     assert_nothing_raised { GR.heatmap([[1, 2], [3, 4]]) }
   end

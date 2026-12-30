@@ -1810,11 +1810,19 @@ module GR
 
     # Set current subplot index.
     def subplot(nr, nc, p, kv = {})
+      unless [nr, nc].all? { |dimension| dimension.is_a?(Integer) && dimension.positive? }
+        raise ArgumentError, 'subplot dimensions must be positive integers'
+      end
+
+      p = p.is_a?(Integer) ? [p] : p.to_a
+      unless !p.empty? && p.all? { |index| index.is_a?(Integer) && index.between?(1, nr * nc) }
+        raise ArgumentError, 'subplot indices must be within the subplot grid'
+      end
+
       xmin = 1
       xmax = 0
       ymin = 1
       ymax = 0
-      p = [p] if p.is_a? Integer
       p.each do |i|
         r = (nr - (i - 1) / nc).to_f
         c = ((i - 1) % nc + 1).to_f
@@ -1825,9 +1833,8 @@ module GR
       end
       {
         subplot: [xmin, xmax, ymin, ymax],
-        # The policy of clearing when p[0]==1 is controversial
-        clear: p[0] == 1,
-        update: p[-1] == nr * nc
+        clear: p.include?(1),
+        update: p.include?(nr * nc)
       }.merge kv
     end
 
