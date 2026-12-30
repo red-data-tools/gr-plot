@@ -81,7 +81,7 @@
   <dl>
     <dt>Defined in:</dt>
     <dd>lib/gr/plot.rb<span class="defines">,<br>
-  lib/gr/plot/version.rb,<br> lib/gr/plot/histogram.rb</span>
+  lib/gr/plot/version.rb,<br> lib/gr/plot/histogram.rb,<br> lib/gr/plot/rendering.rb,<br> lib/gr/plot/rendering/axes.rb,<br> lib/gr/plot/rendering/style.rb,<br> lib/gr/plot/rendering/figure.rb,<br> lib/gr/plot/rendering/legend.rb,<br> lib/gr/plot/rendering/drawing.rb,<br> lib/gr/plot/rendering/colorbar.rb,<br> lib/gr/plot/rendering/geometry.rb,<br> lib/gr/plot/rendering/viewport.rb,<br> lib/gr/plot/rendering/coordinates.rb,<br> lib/gr/plot/rendering/plot_object.rb,<br> lib/gr/plot/rendering/workstation.rb,<br> lib/gr/plot/rendering/geometries/bars.rb,<br> lib/gr/plot/rendering/geometries/curves.rb,<br> lib/gr/plot/rendering/geometries/fields.rb,<br> lib/gr/plot/rendering/geometries/images.rb,<br> lib/gr/plot/rendering/geometries/volumes.rb</span>
 
 </dd>
   </dl>
@@ -886,10 +886,10 @@
       <pre class="lines">
 
 
-1614</pre>
+287</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1614</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 287</span>
 
 <span class='kw'>alias</span> <span class='id identifier rubyid__contour_'>_contour_</span> <span class='id identifier rubyid_contour'>contour</span></pre>
     </td>
@@ -912,10 +912,10 @@
       <pre class="lines">
 
 
-1620</pre>
+293</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1620</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 293</span>
 
 <span class='kw'>alias</span> <span class='id identifier rubyid__contourf_'>_contourf_</span> <span class='id identifier rubyid_contourf'>contourf</span></pre>
     </td>
@@ -938,10 +938,10 @@
       <pre class="lines">
 
 
-1626</pre>
+299</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1626</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 299</span>
 
 <span class='kw'>alias</span> <span class='id identifier rubyid__hexbin_'>_hexbin_</span> <span class='id identifier rubyid_hexbin'>hexbin</span></pre>
     </td>
@@ -964,10 +964,10 @@
       <pre class="lines">
 
 
-1668</pre>
+341</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1668</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 341</span>
 
 <span class='kw'>alias</span> <span class='id identifier rubyid__shade_'>_shade_</span> <span class='id identifier rubyid_shade'>shade</span></pre>
     </td>
@@ -999,10 +999,10 @@
       <pre class="lines">
 
 
-1643</pre>
+316</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1643</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 316</span>
 
 <span class='kw'>alias</span> <span class='id identifier rubyid__surface_'>_surface_</span> <span class='id identifier rubyid_surface'>surface</span></pre>
     </td>
@@ -1047,37 +1047,37 @@
       <pre class="lines">
 
 
-1690
-1691
-1692
-1693
-1694
-1695
-1696
-1697
-1698
-1699
-1700
-1701
-1702
-1703
-1704
-1705
-1706
-1707
-1708
-1709
-1710
-1711
-1712
-1713
-1714
-1715
-1716
-1717</pre>
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374
+375
+376
+377
+378
+379
+380
+381
+382
+383
+384
+385
+386
+387
+388
+389
+390</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1690</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 363</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_barplot'>barplot</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='id identifier rubyid_args'>args</span><span class='period'>.</span><span class='id identifier rubyid_last'>last</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_args'>args</span><span class='period'>.</span><span class='id identifier rubyid_pop'>pop</span> <span class='op'>:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -1136,12 +1136,12 @@
       <pre class="lines">
 
 
-1616
-1617
-1618</pre>
+289
+290
+291</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1616</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 289</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_contour'>contour</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:contour</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>false</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -1175,12 +1175,12 @@
       <pre class="lines">
 
 
-1622
-1623
-1624</pre>
+295
+296
+297</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1622</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 295</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_contourf'>contourf</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:contourf</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>false</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -1214,12 +1214,12 @@
       <pre class="lines">
 
 
-1595
-1596
-1597</pre>
+268
+269
+270</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1595</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 268</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_heatmap'>heatmap</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_cartesian_heatmap'>cartesian_heatmap</span><span class='lparen'>(</span><span class='symbol'>:heatmap</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1253,12 +1253,12 @@
       <pre class="lines">
 
 
-1628
-1629
-1630</pre>
+301
+302
+303</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1628</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 301</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_hexbin'>hexbin</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:hexbin</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1292,23 +1292,23 @@
       <pre class="lines">
 
 
-1720
-1721
-1722
-1723
-1724
-1725
-1726
-1727
-1728
-1729
-1730
-1731
-1732
-1733</pre>
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1720</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 393</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_histogram'>histogram</span><span class='lparen'>(</span><span class='id identifier rubyid_series'>series</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_horizontal'>horizontal</span> <span class='op'>=</span> <span class='id identifier rubyid_kv'>kv</span><span class='lbracket'>[</span><span class='symbol'>:horizontal</span><span class='rbracket'>]</span>
@@ -1344,16 +1344,16 @@
       <pre class="lines">
 
 
-1763
-1764
-1765
-1766
-1767
-1768
-1769</pre>
+436
+437
+438
+439
+440
+441
+442</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1763</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 436</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_hold'>hold</span><span class='lparen'>(</span><span class='id identifier rubyid_flag'>flag</span> <span class='op'>=</span> <span class='kw'>true</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_plt'>plt</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot.html" title="GR::Plot (class)">Plot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_last_plot'><span class='object_link'><a href="GR/Plot.html#last_plot-class_method" title="GR::Plot.last_plot (method)">last_plot</a></span></span>
@@ -1391,20 +1391,20 @@
       <pre class="lines">
 
 
-1736
-1737
-1738
-1739
-1740
-1741
-1742
-1743
-1744
-1745
-1746</pre>
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+419</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1736</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 409</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_imshow'>imshow</span><span class='lparen'>(</span><span class='id identifier rubyid_img'>img</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_img'>img</span> <span class='op'>=</span> <span class='id identifier rubyid_img'>img</span><span class='period'>.</span><span class='id identifier rubyid_to_path'>to_path</span> <span class='kw'>if</span> <span class='id identifier rubyid_img'>img</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:to_path</span><span class='rparen'>)</span>
@@ -1446,22 +1446,22 @@
       <pre class="lines">
 
 
-1749
-1750
-1751
-1752
-1753
-1754
-1755
-1756
-1757
-1758
-1759
-1760
-1761</pre>
+422
+423
+424
+425
+426
+427
+428
+429
+430
+431
+432
+433
+434</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1749</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 422</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_isosurface'>isosurface</span><span class='lparen'>(</span><span class='id identifier rubyid_v'>v</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_v'>v</span> <span class='op'>=</span> <span class='const'>Numo</span><span class='op'>::</span><span class='const'>DFloat</span><span class='period'>.</span><span class='id identifier rubyid_cast'>cast</span><span class='lparen'>(</span><span class='id identifier rubyid_v'>v</span><span class='rparen'>)</span>
@@ -1505,12 +1505,12 @@
       <pre class="lines">
 
 
-1600
-1601
-1602</pre>
+273
+274
+275</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1600</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 273</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_nonuniformheatmap'>nonuniformheatmap</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_cartesian_heatmap'>cartesian_heatmap</span><span class='lparen'>(</span><span class='symbol'>:nonuniformheatmap</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1544,12 +1544,12 @@
       <pre class="lines">
 
 
-1610
-1611
-1612</pre>
+283
+284
+285</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1610</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 283</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_nonuniformpolarheatmap'>nonuniformpolarheatmap</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_polar_heatmap'>polar_heatmap</span><span class='lparen'>(</span><span class='symbol'>:nonuniformpolarheatmap</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1583,12 +1583,12 @@
       <pre class="lines">
 
 
-1562
-1563
-1564</pre>
+235
+236
+237</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1562</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 235</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_plot'>plot</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:line</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1622,12 +1622,12 @@
       <pre class="lines">
 
 
-1659
-1660
-1661</pre>
+332
+333
+334</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1659</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 332</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_plot3'>plot3</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:plot3</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1661,12 +1661,12 @@
       <pre class="lines">
 
 
-1649
-1650
-1651</pre>
+322
+323
+324</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1649</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 322</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_polar'>polar</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:polar</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1700,12 +1700,12 @@
       <pre class="lines">
 
 
-1605
-1606
-1607</pre>
+278
+279
+280</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1605</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 278</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_polarheatmap'>polarheatmap</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_polar_heatmap'>polar_heatmap</span><span class='lparen'>(</span><span class='symbol'>:polarheatmap</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1739,15 +1739,15 @@
       <pre class="lines">
 
 
-1587
-1588
-1589
-1590
-1591
-1592</pre>
+260
+261
+262
+263
+264
+265</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1587</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 260</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_polarhistogram'>polarhistogram</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_edges'>edges</span><span class='comma'>,</span> <span class='id identifier rubyid_counts'>counts</span> <span class='op'>=</span> <span class='id identifier rubyid_hist'>hist</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span><span class='lbracket'>[</span><span class='symbol'>:nbins</span><span class='rbracket'>]</span> <span class='op'>||</span> <span class='int'>0</span><span class='rparen'>)</span>
@@ -1797,32 +1797,27 @@
       <pre class="lines">
 
 
-1802
-1803
-1804
-1805
-1806
-1807
-1808
-1809
-1810
-1811
-1812
-1813
-1814
-1815
-1816
-1817
-1818
-1819
-1820
-1821
-1822
-1823
-1824</pre>
+475
+476
+477
+478
+479
+480
+481
+482
+483
+484
+485
+486
+487
+488
+489
+490
+491
+492</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1802</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 475</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_savefig'>savefig</span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_last_plot'>last_plot</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot.html" title="GR::Plot (class)">Plot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_last_plot'><span class='object_link'><a href="GR/Plot.html#last_plot-class_method" title="GR::Plot.last_plot (method)">last_plot</a></span></span>
@@ -1830,22 +1825,17 @@
 
   <span class='id identifier rubyid_plots'>plots</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot.html" title="GR::Plot (class)">Plot</a></span></span><span class='period'>.</span><span class='id identifier rubyid_figure_plots'><span class='object_link'><a href="GR/Plot.html#figure_plots-class_method" title="GR::Plot.figure_plots (method)">figure_plots</a></span></span>
   <span class='id identifier rubyid_plots'>plots</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='id identifier rubyid_last_plot'>last_plot</span><span class='rbracket'>]</span> <span class='kw'>unless</span> <span class='id identifier rubyid_plots'>plots</span><span class='period'>.</span><span class='id identifier rubyid_last'>last</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_last_plot'>last_plot</span><span class='rparen'>)</span>
-  <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_beginprint'>beginprint</span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='rparen'>)</span>
-  <span class='kw'>begin</span>
-    <span class='id identifier rubyid_plots'>plots</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_plot'>plot</span><span class='op'>|</span>
-      <span class='id identifier rubyid_copy'>copy</span> <span class='op'>=</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
-      <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
-      <span class='kw'>if</span> <span class='id identifier rubyid_options'>options</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='symbol'>:panzoom</span><span class='rparen'>)</span>
-        <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:xlim</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:window</span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='int'>0</span><span class='op'>..</span><span class='int'>1</span><span class='rbracket'>]</span>
-        <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:ylim</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:window</span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='int'>2</span><span class='op'>..</span><span class='int'>3</span><span class='rbracket'>]</span>
-      <span class='kw'>end</span>
-      <span class='id identifier rubyid_options'>options</span><span class='period'>.</span><span class='id identifier rubyid_merge!'>merge!</span><span class='lparen'>(</span><span class='id identifier rubyid_kv'>kv</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_last_plot'>last_plot</span><span class='rparen'>)</span>
-      <span class='id identifier rubyid_copy'>copy</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span> <span class='op'>=</span> <span class='id identifier rubyid_options'>options</span>
-      <span class='id identifier rubyid_copy'>copy</span><span class='period'>.</span><span class='id identifier rubyid_plot_data'>plot_data</span><span class='lparen'>(</span><span class='kw'>false</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_rendering_plots'>rendering_plots</span> <span class='op'>=</span> <span class='id identifier rubyid_plots'>plots</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_plot'>plot</span><span class='op'>|</span>
+    <span class='id identifier rubyid_options'>options</span> <span class='op'>=</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_kvs'>kvs</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_options'>options</span><span class='period'>.</span><span class='id identifier rubyid_delete'>delete</span><span class='lparen'>(</span><span class='symbol'>:panzoom</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:xlim</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:window</span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='int'>0</span><span class='op'>..</span><span class='int'>1</span><span class='rbracket'>]</span>
+      <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:ylim</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_options'>options</span><span class='lbracket'>[</span><span class='symbol'>:window</span><span class='rbracket'>]</span><span class='lbracket'>[</span><span class='int'>2</span><span class='op'>..</span><span class='int'>3</span><span class='rbracket'>]</span>
     <span class='kw'>end</span>
-  <span class='kw'>ensure</span>
-    <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='period'>.</span><span class='id identifier rubyid_endprint'>endprint</span>
+    <span class='id identifier rubyid_options'>options</span><span class='period'>.</span><span class='id identifier rubyid_merge!'>merge!</span><span class='lparen'>(</span><span class='id identifier rubyid_kv'>kv</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_equal?'>equal?</span><span class='lparen'>(</span><span class='id identifier rubyid_last_plot'>last_plot</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_plot'>plot</span><span class='period'>.</span><span class='id identifier rubyid_send'>send</span><span class='lparen'>(</span><span class='symbol'>:rendering_plot</span><span class='comma'>,</span> <span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='kw'>end</span>
+  <span class='const'><span class='object_link'><a href="" title="GR (module)">GR</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot.html" title="GR::Plot (class)">Plot</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot/Rendering.html" title="GR::Plot::Rendering (module)">Rendering</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="GR/Plot/Rendering/Figure.html" title="GR::Plot::Rendering::Figure (class)">Figure</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="GR/Plot/Rendering/Figure.html#initialize-instance_method" title="GR::Plot::Rendering::Figure#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_rendering_plots'>rendering_plots</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_save'><span class='object_link'><a href="GR/Plot/Rendering/Figure.html#save-instance_method" title="GR::Plot::Rendering::Figure#save (method)">save</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_filename'>filename</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_plots'>plots</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -1876,12 +1866,12 @@
       <pre class="lines">
 
 
-1577
-1578
-1579</pre>
+250
+251
+252</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1577</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 250</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_scatter'>scatter</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:scatter</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1915,12 +1905,12 @@
       <pre class="lines">
 
 
-1664
-1665
-1666</pre>
+337
+338
+339</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1664</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 337</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_scatter3'>scatter3</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:scatter3</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1954,12 +1944,12 @@
       <pre class="lines">
 
 
-1670
-1671
-1672</pre>
+343
+344
+345</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1670</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 343</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_shade'>shade</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:shade</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -1993,12 +1983,12 @@
       <pre class="lines">
 
 
-1572
-1573
-1574</pre>
+245
+246
+247</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1572</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 245</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stairs'>stairs</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:stairs</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -2032,12 +2022,12 @@
       <pre class="lines">
 
 
-1582
-1583
-1584</pre>
+255
+256
+257</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1582</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 255</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stem'>stem</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:stem</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -2071,12 +2061,12 @@
       <pre class="lines">
 
 
-1567
-1568
-1569</pre>
+240
+241
+242</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1567</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 240</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_step'>step</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:step</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
@@ -2110,37 +2100,37 @@
       <pre class="lines">
 
 
-1772
-1773
-1774
-1775
-1776
-1777
-1778
-1779
-1780
-1781
-1782
-1783
-1784
-1785
-1786
-1787
-1788
-1789
-1790
-1791
-1792
-1793
-1794
-1795
-1796
-1797
-1798
-1799</pre>
+445
+446
+447
+448
+449
+450
+451
+452
+453
+454
+455
+456
+457
+458
+459
+460
+461
+462
+463
+464
+465
+466
+467
+468
+469
+470
+471
+472</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1772</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 445</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_subplot'>subplot</span><span class='lparen'>(</span><span class='id identifier rubyid_nr'>nr</span><span class='comma'>,</span> <span class='id identifier rubyid_nc'>nc</span><span class='comma'>,</span> <span class='id identifier rubyid_p'>p</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='kw'>unless</span> <span class='lbracket'>[</span><span class='id identifier rubyid_nr'>nr</span><span class='comma'>,</span> <span class='id identifier rubyid_nc'>nc</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_all?'>all?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_dimension'>dimension</span><span class='op'>|</span> <span class='id identifier rubyid_dimension'>dimension</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Integer</span><span class='rparen'>)</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_dimension'>dimension</span><span class='period'>.</span><span class='id identifier rubyid_positive?'>positive?</span> <span class='rbrace'>}</span>
@@ -2190,12 +2180,12 @@
       <pre class="lines">
 
 
-1644
-1645
-1646</pre>
+317
+318
+319</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1644</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 317</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_surface'>surface</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:surface</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>false</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -2229,12 +2219,12 @@
       <pre class="lines">
 
 
-1633
-1634
-1635</pre>
+306
+307
+308</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1633</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 306</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tricont'>tricont</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:tricont</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>true</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -2268,12 +2258,12 @@
       <pre class="lines">
 
 
-1654
-1655
-1656</pre>
+327
+328
+329</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1654</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 327</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_trisurf'>trisurf</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:trisurf</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>true</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -2307,22 +2297,22 @@
       <pre class="lines">
 
 
-1675
-1676
-1677
-1678
-1679
-1680
-1681
-1682
-1683
-1684
-1685
-1686
-1687</pre>
+348
+349
+350
+351
+352
+353
+354
+355
+356
+357
+358
+359
+360</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1675</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 348</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_volume'>volume</span><span class='lparen'>(</span><span class='id identifier rubyid_v'>v</span><span class='comma'>,</span> <span class='id identifier rubyid_kv'>kv</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_v'>v</span> <span class='op'>=</span> <span class='const'>Numo</span><span class='op'>::</span><span class='const'>DFloat</span><span class='period'>.</span><span class='id identifier rubyid_cast'>cast</span><span class='lparen'>(</span><span class='id identifier rubyid_v'>v</span><span class='rparen'>)</span>
@@ -2366,12 +2356,12 @@
       <pre class="lines">
 
 
-1638
-1639
-1640</pre>
+311
+312
+313</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 1638</span>
+      <pre class="code"><span class="info file"># File 'lib/gr/plot.rb', line 311</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_wireframe'>wireframe</span><span class='lparen'>(</span><span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_create_plot'>create_plot</span><span class='lparen'>(</span><span class='symbol'>:wireframe</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_format_xyzc'>format_xyzc</span><span class='lparen'>(</span><span class='kw'>false</span><span class='comma'>,</span> <span class='op'>*</span><span class='id identifier rubyid_args'>args</span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -2386,7 +2376,7 @@
 </div>
 
       <div id="footer">
-  Generated on Wed Dec 30 07:39:54 2026 by
+  Generated on Wed Dec 30 07:55:44 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>

@@ -75,6 +75,15 @@
 <li><a href="https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions">wiki</a></li>
 <li><a href="https://red-data-tools.github.io/gr-plot/">doc</a></li>
 </ul>
+<h2 id="Architecture">Architecture</h2>
+<p>Following GR.jl's <code>jlgr</code> and GRUtils, the public <code>GR</code> plotting methods normalize
+arguments and manage the current figure. They build a <code>GR::Plot::Rendering::Figure</code>
+for display or export. The figure manages the GR workstation and draws each
+<code>PlotObject</code> in order.</p>
+<p>Each <code>PlotObject</code> composes a viewport, axes, geometries, legend, and colorbar.
+A geometry owns one series and draws it using the panel's coordinates and
+styles. It can return color limits for the panel's colorbar. The renderer
+can also draw explicit figures loaded through <code>gr/plot/rendering</code>.</p>
 <h2 id="Contributing">Contributing</h2>
 <ul>
 <li>Pull requests are welcome.</li>
@@ -82,7 +91,7 @@
 </ul></div></div>
 
       <div id="footer">
-  Generated on Wed Dec 30 07:39:53 2026 by
+  Generated on Wed Dec 30 07:55:43 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.49 (ruby-3.1.7).
 </div>
