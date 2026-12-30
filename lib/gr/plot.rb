@@ -230,7 +230,14 @@ module GR
   end
 
   class << self
-    # (Plot) Draw one or more line plots.
+    # Draw one or more line plots. Pass a single sequence to plot its values
+    # against indices starting at 1, or pass x and y to supply both coordinates.
+    # Group each series in an array to plot several series on the same axes.
+    #
+    # @example Plot two series with different line specifications
+    #   x = [0, 1, 2]
+    #   GR.plot([x, [0, 1, 4], 'b-'], [x, [0, 2, 4], 'r--'], labels: ['Squares', 'Double'])
+    # @return [GR::Plot] The plot that was drawn
     def plot(*args)
       create_plot(:line, *args)
     end
@@ -263,22 +270,33 @@ module GR
       end
     end
 
-    # (Plot) Draw a heatmap.
+    # Draw a heatmap from a matrix whose rows correspond to y and columns to x.
+    # Supply increasing x and y coordinates to place the cells explicitly.
+    # Each coordinate sequence can contain one center per cell or one extra
+    # value to give all cell edges.
+    #
+    # @example Draw a rectangular grid with explicit cell edges
+    #   GR.heatmap([0, 1, 3, 6], [0, 2, 5], [[1, 2, 3], [4, 5, 6]])
+    # @return [GR::Plot] The plot that was drawn
     def heatmap(*args)
       cartesian_heatmap(:heatmap, *args)
     end
 
-    # (Plot) Draw a nonuniformheatmap.
+    # Draw a heatmap using the nonuniform cell renderer. Matrix layout and
+    # coordinate arguments are the same as in {GR.heatmap}.
     def nonuniformheatmap(*args)
       cartesian_heatmap(:nonuniformheatmap, *args)
     end
 
-    # (Plot) Draw a polarheatmap.
+    # Draw a polar heatmap. Matrix rows correspond to radius and columns to
+    # angle. Pass an angle vector in radians and a nonnegative radius vector
+    # before the matrix to supply explicit centers or edges.
     def polarheatmap(*args)
       polar_heatmap(:polarheatmap, *args)
     end
 
-    # (Plot) Draw a nonuniformpolarheatmap.
+    # Draw a polar heatmap using the nonuniform cell renderer. Matrix layout
+    # and coordinate arguments are the same as in {GR.polarheatmap}.
     def nonuniformpolarheatmap(*args)
       polar_heatmap(:nonuniformpolarheatmap, *args)
     end
@@ -301,7 +319,12 @@ module GR
       create_plot(:hexbin, *args)
     end
 
-    # (Plot) Draw a triangular contour plot.
+    # Draw contour lines from scattered x, y, and z samples, or from a matrix
+    # of heights whose rows correspond to y and columns to x. Set `levels:`
+    # to the number of levels or to a sequence of finite contour heights.
+    #
+    # @example Draw contours at two specified heights
+    #   GR.tricont([0, 1, 0], [0, 0, 1], [0, 2, 4], levels: [1, 3])
     def tricont(*args)
       create_plot(:tricont, *format_xyzc(true, *args))
     end
@@ -317,7 +340,7 @@ module GR
       create_plot(:surface, *format_xyzc(false, *args))
     end
 
-    # (Plot)
+    # Draw a polar plot with angles in radians and their corresponding radii.
     def polar(*args)
       create_plot(:polar, *args)
     end
@@ -343,7 +366,12 @@ module GR
       create_plot(:shade, *args)
     end
 
-    # (Plot)
+    # Render a three-dimensional volume.
+    #
+    # @param v [Array, Numo::NArray] A nonempty finite grid in x, y, z order
+    # @param kv [Hash] Plot options
+    # @option kv [Integer] :algorithm (0) 0 for emission, 1 for absorption,
+    #   or 2 for maximum intensity projection
     def volume(v, kv = {})
       v = Numo::DFloat.cast(v) if narray?(v)
       grid = GR::Plot::Rendering::Grid
@@ -405,7 +433,11 @@ module GR
       end
     end
 
-    # (Plot) Draw an image.
+    # Draw an image from a file or color a two-dimensional matrix with the current colormap.
+    #
+    # @param img [String, Pathname, Array, Numo::NArray] Image path or matrix with
+    #   one row per image row
+    # @param kv [Hash] Plot options
     def imshow(img, kv = {})
       img = img.to_path if img.respond_to?(:to_path)
       if img.is_a?(String)
@@ -418,7 +450,13 @@ module GR
       end
     end
 
-    # (Plot) Draw an isosurface.
+    # Draw an isosurface from a rectangular grid with at least two samples
+    # per axis.
+    #
+    # @param v [Array, Numo::NArray] Finite voxel data in x, y, z order
+    # @param kv [Hash] Plot options
+    # @option kv [Numeric] :isovalue (0.5) The height of the isosurface
+    # @option kv [Integer, Array] :color A GR color index or three RGB components from 0 to 1
     def isosurface(v, kv = {})
       v = Numo::DFloat.cast(v) if narray?(v)
       grid = GR::Plot::Rendering::Grid
@@ -435,6 +473,12 @@ module GR
       end
     end
 
+    # Return options that let the next plotting call reuse the previous axes.
+    #
+    # @example Add another series to an existing plot
+    #   GR.plot([0, 1, 4], ylim: [0, 4])
+    #   GR.plot([0, 2, 3], GR.hold)
+    # @return [Hash] Options to pass to a plotting call
     def hold(flag = true)
       plt = GR::Plot.last_plot
       return { ax: false, clear: true } unless flag && plt&.kvs&.[](:window)
@@ -443,7 +487,15 @@ module GR
                     :xaxis, :yaxis, :zaxis, :zrange, :crange, :rotation, :tilt).merge(ax: true, clear: false)
     end
 
-    # Set current subplot index.
+    # Return the options for a subplot in a grid. Positions start at 1 in the
+    # top-left corner and run left to right, then top to bottom.
+    #
+    # @param nr [Integer] Number of rows
+    # @param nc [Integer] Number of columns
+    # @param p [Integer, Range, Array<Integer>] Position or selection of grid positions.
+    #   Multiple positions span the rectangle that contains them.
+    # @param kv [Hash] Options to merge into the subplot, such as `title:` or `update:`
+    # @return [Hash] Options to pass to a plotting call
     def subplot(nr, nc, p, kv = {})
       unless [nr, nc].all? { |dimension| dimension.is_a?(Integer) && dimension.positive? }
         raise ArgumentError, 'subplot dimensions must be positive integers'
@@ -473,7 +525,13 @@ module GR
       }.merge kv
     end
 
-    # (Plot) Save the current figure to a file.
+    # Save the current figure, including its subplots and overlays. The file
+    # extension selects the GR output format. Available formats depend on
+    # the native GR installation.
+    #
+    # @param filename [String, Pathname] Output filename, for example `figure.svg`
+    # @param kv [Hash] Options to apply to the last plot during export
+    # @return [Array<GR::Plot>] The plots exported to the file
     def savefig(filename, kv = {})
       last_plot = GR::Plot.last_plot
       raise ArgumentError, 'no figure has been drawn' unless last_plot

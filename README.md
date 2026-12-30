@@ -10,19 +10,42 @@ A simple, matlab-style API for [GR.rb](https://github.com/red-data-tools/GR.rb)
 
 ## Installation
 
-```
+Install the native GR libraries first. See the [GR installation guide](https://github.com/red-data-tools/GR.rb#gr-installation).
+
+```sh
 gem install gr-plot
 ```
 
-Ruby arrays work without a Numo gem when using a version of `ruby-gr` with
-optional Numo support. To use Numo arrays, declare either `numo-narray` or
-`numo-narray-alt` in your application and load it with `require 'numo/narray'`.
+With `ruby-gr` 0.73.30.0 or later, you can plot Ruby arrays without installing
+Numo. To use Numo arrays, install either `numo-narray` or `numo-narray-alt`
+and load it with `require 'numo/narray'`.
 
 ## Usage
 
-* [wiki](https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions)
-* [doc](https://red-data-tools.github.io/gr-plot/)
+```ruby
+require 'gr/plot'
 
+x = [0, 1, 2, 3]
+GR.plot(x, [0, 1, 4, 9], title: 'Squares', xlabel: 'x', ylabel: 'x squared')
+GR.savefig('squares.png')
+```
+
+Use `GKS_WSTYPE=100 ruby plot.rb` to run this without opening a plot window.
+
+Pass the options returned by `GR.subplot` to each plotting call to lay out
+several panels. `GR.savefig` exports the entire figure.
+
+```ruby
+require 'gr/plot'
+
+GR.plot([1, 3, 2], GR.subplot(1, 2, 1, title: 'Line plot'))
+GR.heatmap([[1, 2, 3], [4, 5, 6]], GR.subplot(1, 2, 2, title: 'Heatmap'))
+GR.savefig('panels.svg')
+```
+
+* [Plotting API reference](https://red-data-tools.github.io/gr-plot/GR.html)
+* [More examples in GR.rb](https://github.com/red-data-tools/GR.rb/tree/main/examples)
+* [Plotting examples on the wiki](https://github.com/red-data-tools/GR.rb/wiki/Plotting-functions)
 
 ## Architecture
 
@@ -39,4 +62,4 @@ can also draw explicit figures loaded through `gr/plot/rendering`.
 ## Contributing
 
 * Pull requests are welcome.
-* Please post [issues to GR.rb](https://github.com/red-data-tools/GR.rb/issues). 
+* Please post [issues to GR.rb](https://github.com/red-data-tools/GR.rb/issues).
